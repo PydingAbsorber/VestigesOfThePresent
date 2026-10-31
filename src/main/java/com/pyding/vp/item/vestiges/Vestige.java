@@ -69,8 +69,14 @@ public class Vestige extends Item implements ICurioItem {
 
     public void addRadiance(float number, ItemStack stack, Player player){
         if(ultimateCharges(stack) > currentChargeUltimate(stack)) {
-            if(isStellar(stack))
-                number *= 1.2f;
+            float booster = 1.0f;
+            if(isTripleStellar(stack))
+                booster = 1.6f;
+            else if(isDoubleStellar(stack))
+                booster = 1.4f;
+            else if(isStellar(stack))
+                booster = 1.2f;
+            number *= booster;
             if(VPUtil.hasVestige(ModItems.TREASURE.get(),player)) {
                 ItemStack vestige = VPUtil.getVestigeStack(Treasure.class,player);
                 if(isUltimateActive(vestige))
