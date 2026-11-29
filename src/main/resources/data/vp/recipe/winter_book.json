@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {"item": "minecraft:book"},
+    {"item": "minecraft:snowball"}
+  ],
+  "result": {"id": "vp:winter_book", "count": 1}
+}

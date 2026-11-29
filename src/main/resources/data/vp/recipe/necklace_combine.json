@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:smithing_transform",
+  "template": {
+    "item": "vp:necklace_of_tortured_dreams"
+  },
+  "base": {
+    "item": "vp:stellar"
+  },
+  "addition": {
+    "item": "vp:necklace_of_tortured_dreams"
+  },
+  "result": {
+    "id": "vp:necklace_of_tortured_dreams"
+  }
+}
