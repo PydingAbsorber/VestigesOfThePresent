@@ -67,6 +67,7 @@ public class HungryOyster extends WaterAnimal {
                             }
                         }
                     }
+
                     /*if(fish.getPersistentData().getLong("VPEating") > 0){
                         *//*Vec3 targetVec = Vec3.atCenterOf(fish.blockPosition());
                         Vec3 entityVec = entity.position();
