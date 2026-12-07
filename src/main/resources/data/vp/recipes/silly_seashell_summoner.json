@@ -1,0 +1,32 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "AVA",
+    "BCB",
+    "SDS"
+  ],
+  "key": {
+    "A": {
+      "item": "minecraft:turtle_scute"
+    },
+    "B": {
+      "item": "minecraft:nautilus_shell"
+    },
+    "C": {
+      "item": "vp:flirty_jellyfish"
+    },
+    "D": {
+      "item": "vp:stellar"
+    },
+    "S": {
+      "item": "minecraft:bubble_coral"
+    },
+    "V": {
+      "item": "minecraft:heart_of_the_sea"
+    }
+  },
+  "result": {
+    "count": 1,
+    "item": "vp:silly_seashell_summoner"
+  }
+}
