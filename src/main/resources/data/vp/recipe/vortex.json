@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "SVS",
+    "VCV",
+    "SVS"
+  ],
+  "key": {
+    "S": "vp:stellar",
+    "C": "minecraft:ender_chest",
+    "V": "minecraft:hopper"
+  },
+  "result": {
+    "id": "vp:vortex"
+  }
+}

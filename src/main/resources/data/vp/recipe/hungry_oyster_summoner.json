@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "ABA",
+    "VCV",
+    "SDS"
+  ],
+  "key": {
+    "A": "minecraft:brain_coral",
+    "B": "minecraft:sea_pickle",
+    "C": "vp:flirty_jellyfish",
+    "D": "minecraft:prismarine_crystals",
+    "S": "minecraft:tube_coral",
+    "V": "minecraft:heart_of_the_sea"
+  },
+  "result": {
+    "id": "vp:hungry_oyster_summoner",
+    "count": 1
+  }
+}

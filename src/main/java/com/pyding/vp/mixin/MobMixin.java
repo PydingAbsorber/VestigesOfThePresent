@@ -1,0 +1,43 @@
+package com.pyding.vp.mixin;
+
+import com.pyding.vp.item.ModItems;
+import com.pyding.vp.util.ConfigHandler;
+import com.pyding.vp.util.ServerConfig;
+import com.pyding.vp.util.VPUtil;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.player.Player;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+
+@Mixin(value = Mob.class)
+public abstract class MobMixin {
+
+    @Inject(method = "setTarget",at = @At("HEAD"),cancellable = true, require = 1)
+    private void setTargetMixin(LivingEntity livingEntity, CallbackInfo ci){
+        if(livingEntity instanceof Player player && player.getPersistentData().read("VPSlave", net.minecraft.core.UUIDUtil.CODEC).isPresent() && VPUtil.hasVestige(ModItems.SOULBLIGHTER.get(),player)
+                && ((Mob)(Object)this).getUUID().compareTo(player.getPersistentData().read("VPSlave", net.minecraft.core.UUIDUtil.CODEC).orElseThrow()) == 0){
+            ci.cancel();
+        }
+    }
+
+    @Inject(method = "getTarget",at = @At("RETURN"),cancellable = true, require = 1)
+    private void getTargetMixin(CallbackInfoReturnable<LivingEntity> cir){
+        Mob mob = ((Mob)(Object)this);
+        if (!VPUtil.isNightmareBoss(mob)) return;
+        if (!(cir.getReturnValue() instanceof Player current) || !current.isAlive() || current.isSpectator() || mob.distanceToSqr(current) > 45 * 45) {
+            Player player = mob.level().getNearestPlayer(mob.getX(), mob.getY(), mob.getZ(), 45,
+                    candidate -> candidate instanceof Player p && p.isAlive() && !p.isSpectator());
+            cir.setReturnValue(player != null && player.isAlive() && !player.isSpectator() ? player : null);
+        }
+        else if(cir.getReturnValue() instanceof Player player && mob.getPersistentData().read("VPPlayer", net.minecraft.core.UUIDUtil.CODEC).isPresent() && player.getUUID().compareTo(mob.getPersistentData().read("VPPlayer", net.minecraft.core.UUIDUtil.CODEC).orElseThrow()) == 0){
+            cir.setReturnValue(null);
+        }
+    }
+
+
+}

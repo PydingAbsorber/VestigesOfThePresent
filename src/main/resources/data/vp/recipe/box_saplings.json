@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "ESE",
+    "ADB",
+    "ECE"
+  ],
+  "key": {
+    "S": "vp:stellar",
+    "A": "minecraft:wheat_seeds",
+    "B": "minecraft:oak_sapling",
+    "C": "vp:shard",
+    "D": "minecraft:chest",
+    "E": "vp:hearty_pearl"
+  },
+  "result": {
+    "id": "vp:box_saplings",
+    "count": 16
+  }
+}

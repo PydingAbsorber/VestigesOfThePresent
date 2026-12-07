@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "DSD",
+    "SAS",
+    "DCD"
+  ],
+  "key": {
+    "S": "vp:shard",
+    "A": "vp:box_saplings",
+    "C": "vp:nightmareshard",
+    "D": "vp:seashell"
+  },
+  "result": {
+    "id": "vp:box",
+    "count": 8
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "ASB",
+    "SCS",
+    "DSE"
+  ],
+  "key": {
+    "S": "vp:stellar",
+    "A": "minecraft:egg",
+    "B": "vp:easter_egg",
+    "C": "vp:nightmareshard",
+    "D": "minecraft:sniffer_egg",
+    "E": "minecraft:turtle_egg"
+  },
+  "result": {
+    "id": "vp:box_eggs",
+    "count": 4
+  }
+}

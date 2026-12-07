@@ -1,0 +1,9 @@
+{
+  "type": "minecraft:smithing_transform",
+  "template": "vp:ring_of_fallen_star",
+  "base": "vp:stellar",
+  "addition": "vp:ring_of_fallen_star",
+  "result": {
+    "id": "vp:ring_of_fallen_star"
+  }
+}

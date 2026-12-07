@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " F ",
+    "CBD",
+    " E "
+  ],
+  "key": {
+    "B": "minecraft:book",
+    "C": "minecraft:magenta_dye",
+    "D": "minecraft:purple_dye",
+    "E": "minecraft:orange_dye",
+    "F": "vp:shard"
+  },
+  "result": {
+    "id": "vp:nightmare_book"
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "type": "minecraft:smithing_transform",
+  "template": "vp:earring_of_dead_hopes",
+  "base": "vp:stellar",
+  "addition": "vp:earring_of_dead_hopes",
+  "result": {
+    "id": "vp:earring_of_dead_hopes"
+  }
+}

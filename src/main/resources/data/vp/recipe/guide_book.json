@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "   ",
+    "CBD",
+    " E "
+  ],
+  "key": {
+    "B": "minecraft:book",
+    "C": "minecraft:magenta_dye",
+    "D": "minecraft:purple_dye",
+    "E": "minecraft:orange_dye"
+  },
+  "result": {
+    "id": "vp:guide_book"
+  }
+}
