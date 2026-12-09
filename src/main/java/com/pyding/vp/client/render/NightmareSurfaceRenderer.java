@@ -2,14 +2,17 @@ package com.pyding.vp.client.render;
 
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import net.minecraft.client.model.Model;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.FastColor;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraftforge.client.event.RegisterShadersEvent;
+import net.minecraftforge.client.model.pipeline.VertexConsumerWrapper;
 
 import java.io.IOException;
 import java.util.HashMap;
@@ -45,11 +48,27 @@ public abstract class NightmareSurfaceRenderer extends RenderType {
 
     public static boolean render(LivingEntity entity, Model model, ResourceLocation texture, PoseStack poses, MultiBufferSource buffers, int light, int overlay) {
         if (shader == null || entity.isInvisible()) return false;
+        int color = color(entity);
+        model.renderToBuffer(poses, buffers.getBuffer(type(texture)), light, overlay, ((color >>> 16) & 255) / 255F, ((color >>> 8) & 255) / 255F, (color & 255) / 255F, ((color >>> 24) & 255) / 255F);
+        return true;
+    }
+
+    public static VertexConsumer buffer(LivingEntity entity, ResourceLocation texture, MultiBufferSource buffers, VertexConsumer original) {
+        if (shader == null || entity.isInvisible()) return original;
+        int color = color(entity);
+        return new VertexConsumerWrapper(buffers.getBuffer(type(texture))) {
+            @Override
+            public VertexConsumer color(int red, int green, int blue, int alpha) {
+                return super.color(FastColor.ARGB32.red(color), FastColor.ARGB32.green(color), FastColor.ARGB32.blue(color), FastColor.ARGB32.alpha(color));
+            }
+        };
+    }
+
+    private static int color(LivingEntity entity) {
         int type = entity.getPersistentData().getInt("VPBossType");
         if (entity.getPersistentData().getLong("VPGhost") > System.currentTimeMillis()) type = 1 + (entity.tickCount / 3 % 7);
         int color = entity.getPersistentData().getBoolean("VPWinterAstral") ? 0xA052CFFF : 0xFF000000 | COLORS[type >= 1 && type <= 7 ? type : 0];
         if (entity instanceof net.minecraft.world.entity.player.Player player && DevourerVisualState.isAstral(player)) color = 0xB8D5163C;
-        model.renderToBuffer(poses, buffers.getBuffer(type(texture)), light, overlay, ((color >>> 16) & 255) / 255F, ((color >>> 8) & 255) / 255F, (color & 255) / 255F, ((color >>> 24) & 255) / 255F);
-        return true;
+        return color;
     }
 }
