@@ -33,7 +33,7 @@ public class BoxEggs extends Item {
             stack.split(1);
             List<Item> list = new ArrayList<>();
             for (Item stack1 : VPUtil.items) {
-                if (stack1.getDescriptionId().contains("egg") && !stack1.getDescriptionId().contains("leg") && !stack1.getDescriptionId().contains("eggplant"))
+                if (stack1 != this && stack1.getDescriptionId().contains("egg") && !stack1.getDescriptionId().contains("leg") && !stack1.getDescriptionId().contains("eggplant"))
                     list.add(stack1);
             }
             if (list.isEmpty())

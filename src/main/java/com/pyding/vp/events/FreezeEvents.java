@@ -103,6 +103,7 @@ public final class FreezeEvents {
     public static void tracking(PlayerEvent.StartTracking event) {
         if (!(event.getEntity() instanceof ServerPlayer player) || !(event.getTarget() instanceof LivingEntity target)) return;
         if (FreezeMechanics.getFrost(target) > 0 || FreezeMechanics.getFrozenItemCount(target) > 0) FreezeMechanics.syncTo(target, player);
+        if (target instanceof Player other) com.pyding.vp.util.GradientUtil.syncNick(other, player);
         if (com.pyding.vp.util.VPUtil.isNightmareBoss(target)) {
             var tag = new net.minecraft.nbt.CompoundTag();
             tag.putBoolean("VPNightmareBoss", true);

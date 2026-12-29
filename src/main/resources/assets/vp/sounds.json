@@ -1,4 +1,35 @@
 {
+  "ball_strike": {
+    "sounds": [
+      "vp:ball_strike1",
+      "vp:ball_strike2",
+      "vp:ball_strike3"
+    ]
+  },
+  "ball_crackle": {
+    "sounds": [
+      "vp:ball_crackle1",
+      "vp:ball_crackle2"
+    ]
+  },
+  "cat_slash": {
+    "sounds": [
+      "vp:cat_slash1",
+      "vp:cat_slash2",
+      "vp:cat_slash3"
+    ]
+  },
+  "cat_bloodloss": {
+    "sounds": [
+      "vp:cat_bloodloss"
+    ]
+  },
+  "cat_gallop": {
+    "sounds": [
+      "vp:cat_gallop1",
+      "vp:cat_gallop2"
+    ]
+  },
   "drop_mirror": {
     "sounds": [
       "vp:drop_mirror"

@@ -28,13 +28,23 @@ public class MineralCluster extends Item {
 
     public static List<Item> drops = new ArrayList<>();
 
+    private static boolean isBlackListed(Item item){
+        for(String name: ConfigHandler.mineralClusterBlacklist.get().toString().split(",")) {
+            if (!name.isBlank() && item.getDescriptionId().contains(name.trim()))
+                return true;
+        }
+        return false;
+    }
+
     public static List<Item> getDrops(){
         if(drops.isEmpty()){
             for(Item item: VPUtil.getItems()){
+                if(item instanceof MineralCluster)
+                    continue;
                 for(String name: ConfigHandler.mineralCluster.get().toString().split(",")){
-                    for(String blackList: ConfigHandler.mineralClusterBlacklist.get().toString().split(",")) {
-                        if (item.getDescriptionId().contains(name) && !item.getDescriptionId().contains(blackList))
-                            drops.add(item);
+                    if (item.getDescriptionId().contains(name) && !isBlackListed(item)) {
+                        drops.add(item);
+                        break;
                     }
                 }
                 for(String name: VPUtil.getOres()){

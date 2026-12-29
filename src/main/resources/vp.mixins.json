@@ -5,6 +5,9 @@
   "compatibilityLevel": "JAVA_25",
   "verbose": true,
   "mixins": [
+    "ServerPlayerTeleportMixin",
+    "HealOrHarmMixin",
+    "VillagerMixin",
     "AbstractContainerMixin",
     "AttributesUnlock",
     "BucketMixin",
@@ -45,6 +48,7 @@
     "DragonPartPositionMixin"
   ],
   "client": [
+    "BallCameraMixin",
     "AbstractContainerScreenMixin",
     "FrozenItemGuiMixin",
     "FrozenItemRendererMixin",

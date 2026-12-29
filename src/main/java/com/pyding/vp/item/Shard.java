@@ -111,6 +111,7 @@ public class Shard extends Item {
             entity.getPersistentData().putLong("VPEating",System.currentTimeMillis());
         }
         else if(entity instanceof Monster){
+            stack.shrink(1);
             Random random = new Random();
             VPUtil.boostEntity(entity,5,entity.getHealth()*3*(float)(0.5+4*random.nextDouble()),entity.getHealth()*(float)(0.5+4*random.nextDouble()));
         }

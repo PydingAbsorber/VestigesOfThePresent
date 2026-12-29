@@ -31,10 +31,7 @@ public class BlackHoleRenderer extends EntityRenderer<BlackHole, BlackHoleRender
     @Override public State createRenderState() { return new State(); }
     @Override public void extractRenderState(BlackHole entity, State state, float partialTick) {
         super.extractRenderState(entity,state,partialTick);
-        float gravity=entity.getPersistentData().getFloatOr("VPGravity",0F);
-        state.scale=6+gravity/4;
-        if(entity.tickCount<20) state.scale/=20-entity.tickCount;
-        else if(entity.tickCount>20*(gravity/4)) state.scale/=entity.tickCount-20*(gravity/4);
+        state.scale=entity.visualScale(partialTick);
         state.angle=(System.currentTimeMillis()%36000)/2F;
         var holder = ModItems.BLACKHOLE_ITEM.get().builtInRegistryHolder();
         if (!holder.areComponentsBound()) {

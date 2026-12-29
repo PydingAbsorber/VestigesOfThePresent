@@ -43,17 +43,17 @@ public class Archlinx extends Vestige{
         if(isUltimateActive(stack) && !player.level().isClientSide()){
             if(currentChargeUltimate(stack) > 0) {
                 if(!player.level().isClientSide()) {
+                    seconds = donutDuration(seconds, player);
                     setTimeUlt(1,stack);
                     setUltimateActive(true,stack);
                     prepareUltimateArea(player, stack);
                     //setCdUltimateActive(cdUltimateActive(stack)+ultimateCd(stack),stack);     //time until cd recharges in seconds*tps
                     Random random = new Random();
-                    if(!(VPUtil.getSet(player) == 3 && random.nextDouble() < VPUtil.getChance(0.3,player)) || random.nextDouble() < VPUtil.getChance(player.getPersistentData().getFloatOr("VPDepth", 0.0F)/10,player))
+                    if(!savesCharge(player))
                         setCurrentChargeUltimate(currentChargeUltimate(stack)-1,stack);
-                    long bonus = 1+(long)player.getPersistentData().getFloatOr("VPDurationBonusDonut", 0.0F)/1000;
                     if(damageType == null)
                         init(stack);
-                    this.doUltimate(seconds*bonus, player, player.level(), stack);
+                    this.doUltimate(seconds, player, player.level(), stack);
                     VPUtil.onVestigeAbilityUsed(player);
                 } else this.localSpecial(player);
             }
@@ -80,7 +80,7 @@ public class Archlinx extends Vestige{
             target = target.add(new Vector3(player.getLookAngle()).multiply(distance)).add(0.0, 0.5, 0.0);
             VPUtil.spawnParticles(player,ParticleTypes.GLOW_SQUID_INK,target.x,target.y,target.z,10,0,0,0);
             List<LivingEntity> list = player.level().getEntitiesOfClass(LivingEntity.class, new AABB(target.x - range, target.y - range, target.z - range, target.x + range, target.y + range, target.z + range));
-            list.removeIf(entity -> entity == player || !player.hasLineOfSight(entity));
+            list.removeIf(entity -> entity == player || entity.distanceTo(player) > 128);
             for(LivingEntity entity: list){
                 if(!entities.contains(entity)) {
                     entities.add(entity);

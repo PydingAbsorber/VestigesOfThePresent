@@ -78,6 +78,7 @@ public class VipActivator extends Item {
 
     private static final List<net.minecraft.world.entity.EquipmentSlot> VIP_ARMOR_SLOTS = List.of(net.minecraft.world.entity.EquipmentSlot.FEET, net.minecraft.world.entity.EquipmentSlot.LEGS, net.minecraft.world.entity.EquipmentSlot.CHEST, net.minecraft.world.entity.EquipmentSlot.HEAD);
 
+    private static final String KEEP_TAG = "VPVipKeepInventory";
     private static final Map<UUID, BackupData> backups = new HashMap<>();
 
     public static void saveInventory(Player player) {
@@ -98,9 +99,18 @@ public class VipActivator extends Item {
             data.expPoints = (int)(serverPlayer.experienceProgress*serverPlayer.getXpNeededForNextLevel());
         }
         backups.put(player.getUUID(), data);
+        player.getPersistentData().putBoolean(KEEP_TAG, true);
+    }
+
+    public static void discardBackup(Player player) {
+        backups.remove(player.getUUID());
+        player.getPersistentData().remove(KEEP_TAG);
     }
 
     public static void loadInventory(Player oldPlayer, Player newPlayer){
+        // The in-memory backup is gone if the server restarted before respawn, but the dead player still holds the items.
+        if (!backups.containsKey(oldPlayer.getUUID()) && oldPlayer.getPersistentData().getBooleanOr(KEEP_TAG, false))
+            saveInventory(oldPlayer);
         BackupData data = backups.get(oldPlayer.getUUID());
         if (data != null) {
             for (int i = 0; i < data.main.size(); i++) {

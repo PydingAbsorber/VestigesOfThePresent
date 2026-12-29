@@ -67,6 +67,9 @@ public class VestigeScreen extends Screen {
     @Override
     protected void init() {
         super.init();
+        // init runs again on every resize and return from another screen
+        firstKey = "";
+        secondKey = "";
         if(stack != null && stack.getItem() instanceof Vestige vestigeLol) {
             vestige = vestigeLol;
         } else return;
@@ -253,7 +256,7 @@ public class VestigeScreen extends Screen {
                 tooltip.add(Component.translatable("vp.get.16.fail").withStyle(ChatFormatting.GRAY));
         }
         else {
-            tooltip.add(Component.translatable("vp.get." + vestigeNumber).withStyle(ChatFormatting.GRAY));
+            tooltip.add(Component.translatable("vp.get." + vestigeNumber, player.getPersistentData().getIntOr("VPMaxChallenge" + vestigeNumber, 0)).withStyle(ChatFormatting.GRAY));
         }
         String tip = "";
         for(Component component: tooltip)
@@ -278,10 +281,16 @@ public class VestigeScreen extends Screen {
         question6.setTooltip(Tooltip.create(component));
         guiGraphics.text(font, Component.translatable("vp.progress").append(cap.getChallenge(vestigeNumber) + " / " + player.getPersistentData().getIntOr("VPMaxChallenge" + vestigeNumber, 0)), (int)(x+infoWidth/(baseX-0.725)-8), (int) (y+infoHeight/(baseY)), VPPortGui.legacyTextColor(ChatFormatting.GOLD.getColor()));
 
-        leaderboard.setX((int)(x+infoWidth/(baseX-1.2)));
-        leaderboard.setY((int) (y+infoHeight/(baseY+0.5) + offsetY));
         int backSize = (int) (112*scale);
-        guiGraphics.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, BACK, (int)(x+infoWidth/(baseX-1.1)), (int) (y+infoHeight/(baseY+1.0)), 0, 0, backSize, backSize,backSize,backSize);
+        int backX = (int)(x+infoWidth/(baseX-1.1));
+        int backY = (int) (y+infoHeight/(baseY+1.0));
+        guiGraphics.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, BACK, backX, backY, 0, 0, backSize, backSize,backSize,backSize);
+        // The crown (12 px picture) is drawn in pixels of the flag (32 px picture), 10 px from its corner is the middle of the red part.
+        double flagPixel = backSize / 32.0;
+        int crownSize = Math.max(1, (int) Math.round(flagPixel * 12));
+        leaderboard.setSize(crownSize, crownSize);
+        leaderboard.setX(backX + (int) Math.round(flagPixel * 10));
+        leaderboard.setY(backY + (int) Math.round(flagPixel * (10 + offsetY / 8 * 1.5)));
 
         guiGraphics.text(font, Component.translatable("vp.power").append(": " + (int)VPUtil.getPower(vestigeNumber, player) + " "), (int)(x+infoWidth/baseX+8), (int) (y+infoHeight/baseY), VPPortGui.legacyTextColor(vestige.color.getColor()));
         question.setX((int)(x+infoWidth/baseX-16));

@@ -13,8 +13,8 @@ public class ServerConfig {
     public static final ModConfigSpec.BooleanValue winterEvent = BUILDER.define("winterEvent", false);
     public static final ModConfigSpec.DoubleValue winterSnowmanSpawnChance = BUILDER.defineInRange("winterSnowmanSpawnChance", 2.0 / 3.0, 0.0, 1.0);
 
-    public static final ModConfigSpec.BooleanValue firstPlayer = BUILDER.comment("Is first player logged in (For welcome book)").define("firstPlayer", false);
-    public static final ModConfigSpec.BooleanValue usedBook = BUILDER.comment("Used Welcome Book. Second one can be used only with Creative.").define("usedBook", false);
+    public static final ModConfigSpec.BooleanValue firstPlayer = BUILDER.comment("Legacy, now stored per world. Read once for worlds created before the change.").define("firstPlayer", false);
+    public static final ModConfigSpec.BooleanValue usedBook = BUILDER.comment("Legacy, now stored per world. Read once for worlds created before the change.").define("usedBook", false);
 
     public static final ModConfigSpec.ConfigValue<List<Integer>> reduceChallenges = BUILDER
             .comment("Those are numbers for each Challenge to reduce their maximum")
@@ -23,6 +23,10 @@ public class ServerConfig {
     public static final ModConfigSpec.BooleanValue reduceChallengesPercent = BUILDER
             .comment("If true, numbers above for reducing Challenges maximum number will count as Percent from maximum")
             .define("reduceChallengesPercent", false);
+
+    public static final ModConfigSpec.BooleanValue vanillaChallenges = BUILDER
+            .comment("If true, Challenges count only elements of vanilla Minecraft, content of other mods is ignored.")
+            .define("vanillaChallenges", false);
 
     public static final ModConfigSpec.DoubleValue maxPower = BUILDER
             .comment("Maximum power of Vestiges.")

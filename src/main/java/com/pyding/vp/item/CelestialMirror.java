@@ -30,6 +30,8 @@ public class CelestialMirror extends Item{
     public net.minecraft.world.InteractionResult use(Level level, Player player, InteractionHand hand) {
         if(player.level().isClientSide() || hand == InteractionHand.OFF_HAND)
             return super.use(level, player, hand);
+        if(player.getOffhandItem().isEmpty())
+            return super.use(level, player, hand);
         if(!player.isCreative()) {
             if (!VPUtil.hasUUID(player.getMainHandItem(),"VPMirror")) {
                 player.getMainHandItem().split(1);
@@ -82,7 +84,7 @@ public class CelestialMirror extends Item{
                         ConfigHandler.dupersList.set(ConfigHandler.dupersList.get()+"Name:"+player.getName().getString()+" UUID:"+player.getUUID()+",");
                         if(player.level().getServer() != null) {
                             VPUtil.deadInside(player);
-                            player.level().getServer().getPlayerList().broadcastSystemMessage(Component.literal("Player " + player.getName() + " duped Celestial Mirror!"), false);
+                            player.level().getServer().getPlayerList().broadcastSystemMessage(Component.literal("Player " + player.getName().getString() + " duped Celestial Mirror!"), false);
                         }
                     }
                 }
@@ -92,7 +94,7 @@ public class CelestialMirror extends Item{
     }
 
     public static boolean dupyPoPopochkam(ItemStack stack, Player player){
-        if (stack.getItem() instanceof CelestialMirror || (stack.getItem() instanceof SoulBlighter && VPUtil.hasNbt(stack, "entityData"))){
+        if (stack.getItem() instanceof CelestialMirror || (stack.getItem() instanceof SoulBlighter && stack.get(net.minecraft.core.component.DataComponents.ENTITY_DATA) != null)){
             player.sendSystemMessage(Component.literal("Oh you thought you smart?"));
             return true;
         }

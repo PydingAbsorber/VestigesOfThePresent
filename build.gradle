@@ -66,6 +66,8 @@ configurations {
 }
 
 dependencies {
+    // Optional integration, see NoGriefCompat
+    compileOnly files('libs/NoGrief-neoforge-26.1.2-1.2.0.jar')
     implementation "top.theillusivec4.curios:curios-neoforge:${curios_version}"
     implementation "curse.maven:jei-238222:${jei_file_id}"
     runtimeOnly "curse.maven:mezzconfig-1689768:9374033"

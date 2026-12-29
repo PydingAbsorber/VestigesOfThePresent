@@ -49,7 +49,32 @@ public class NightmareDevourer extends Vestige{
             VPUtil.setNbt(stack, "VPDevourerRadianceRestricted", true);
         }
         super.curioTick(slotContext, stack);
+        if (player instanceof ServerPlayer && player.tickCount % 20 == 0) restoreFromShards(player, stack);
         if (player instanceof ServerPlayer && player.tickCount % 10 == 0 && isUltimateActive(stack)) syncBeam(player, stack, true);
+    }
+
+    private static final long SHARD_RESTORE_TIME = 10 * 60 * 1000L;
+
+    /** Three stars: with 16 Crystallized Horrors carried, 1 special charge and 10 Radiance every 10 minutes. */
+    private void restoreFromShards(Player player, ItemStack stack) {
+        int shards = 0;
+        if (isTripleStellar(stack) && currentChargeSpecial(stack) < specialCharges(stack)) {
+            var inventory = player.getInventory();
+            for (int i = 0; i < inventory.getContainerSize(); i++)
+                if (inventory.getItem(i).is(com.pyding.vp.item.ModItems.NIGHTMARESHARD.get())) shards += inventory.getItem(i).getCount();
+        }
+        long time = VPUtil.getNbtL(stack, "VPShardRestore");
+        if (shards < 16) {
+            if (time != 0) VPUtil.setNbt(stack, "VPShardRestore", 0L);
+            return;
+        }
+        long now = System.currentTimeMillis();
+        if (time == 0 || time > now + SHARD_RESTORE_TIME) VPUtil.setNbt(stack, "VPShardRestore", now + SHARD_RESTORE_TIME);
+        else if (time <= now) {
+            VPUtil.setNbt(stack, "VPShardRestore", 0L);
+            setCurrentChargeSpecial(currentChargeSpecial(stack) + 1, stack);
+            if (currentChargeUltimate(stack) < ultimateCharges(stack)) super.setRadiance(getRadiance(stack) + 10, stack);
+        }
     }
 
     @Override
@@ -107,7 +132,7 @@ public class NightmareDevourer extends Vestige{
             }
         }
         player.getPersistentData().putInt("VPNDevour",player.getPersistentData().getIntOr("VPNDevour", 0) + souls/10);
-        player.getPersistentData().putLong("VPNDevourTime",System.currentTimeMillis()+specialMaxTime(stack)*1000);
+        player.getPersistentData().putLong("VPNDevourTime",System.currentTimeMillis()+specialMaxTime(stack)*10);
         super.doSpecial(seconds, player, level, stack);
     }
 

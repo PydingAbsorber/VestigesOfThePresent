@@ -22,7 +22,7 @@ public class Pearl extends Vestige{
         super.dataInit(23, ChatFormatting.DARK_BLUE, 4, 40, 1, 45, 30, 30, false, stack);
     }
 
-    boolean later = false;
+    private static final String LATER = "VPPearlLater";
 
     @Override
     public void doSpecial(long seconds, Player player, Level level, ItemStack stack) {
@@ -35,22 +35,22 @@ public class Pearl extends Vestige{
                 ((FishingHookMixin)hook).setTimeLured(100);
                 ((FishingHookMixin)hook).setNibble(100);
                 player.setAirSupply(Math.max(0,player.getAirSupply()-(int)(player.getMaxAirSupply()*0.3)));
-            } else later = true;
-        } else later = true;
+            } else player.getPersistentData().putBoolean(LATER, true);
+        } else player.getPersistentData().putBoolean(LATER, true);
         super.doSpecial(seconds, player, level, stack);
     }
 
     @Override
     public void whileSpecial(Player player, ItemStack stack) {
-        if(later){
+        if(player.getPersistentData().getBooleanOr(LATER, false)){
             if(player.fishing != null){
                 FishingHook hook = player.fishing;
                 if(hook.isOpenWaterFishing() && hook.isInFluidType()){
                     ((FishingHookMixin)hook).setTimeLured(100);
                     ((FishingHookMixin)hook).setNibble(100);
                     player.setAirSupply(Math.max(0,player.getAirSupply()-(int)(player.getMaxAirSupply()*0.3)));
-                    later = false;
-                }
+                    player.getPersistentData().putBoolean(LATER, false);
+                                        }
             }
         }
         super.whileSpecial(player, stack);
@@ -62,7 +62,7 @@ public class Pearl extends Vestige{
         VPUtil.spawnSphere(player, ParticleTypes.FISHING,30,3,0);
         VPUtil.spawnCircleParticles(player, 30,ParticleTypes.FISHING,3,0);
         player.getPersistentData().putInt("VPLures",VPUtil.scalePower(Math.min(30,10+VPUtil.getCap(player).getPearls()*5),23,player));
-        player.getPersistentData().putFloat("VPDepth", VPUtil.getWaterDepth(player));
+        player.getPersistentData().putFloat("VPDepth", isStellar(stack) ? VPUtil.getWaterDepth(player) : 0);
         super.doUltimate(seconds, player, level, stack);
     }
 

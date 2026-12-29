@@ -5,6 +5,7 @@ import com.pyding.vp.capability.VestigeCap;
 import com.pyding.vp.item.WelcomeBook;
 import com.pyding.vp.util.ServerConfig;
 import com.pyding.vp.util.VPUtil;
+import com.pyding.vp.util.WelcomeBookData;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -57,13 +58,14 @@ public record SendClientDataToServerPacket(int id, String message) implements Cu
                     } catch (NumberFormatException ignored) {
                         return;
                     }
-                    if (challengeDifficulty < 1 || challengeDifficulty > 4
-                            || vestigePower < 1 || vestigePower > 3
+                    if (challengeDifficulty < 0 || challengeDifficulty > 4
+                            || vestigePower < 0 || vestigePower > 3
                             || worldDifficulty < 1 || worldDifficulty > 3) return;
-                    if ((!ServerConfig.usedBook.get() || player.permissions().hasPermission(net.minecraft.server.permissions.Permissions.COMMANDS_GAMEMASTER)) && hand != null) {
-                        ServerConfig.usedBook.set(true);
+                    if (hand != null && WelcomeBookData.canUse(player)) {
+                        WelcomeBookData.get(player.level().getServer()).markUsed();
                         if (!player.isCreative()) player.getItemInHand(hand).shrink(1);
                         List<Integer> reduceList = new ArrayList<>();
+                        ServerConfig.vanillaChallenges.set(challengeDifficulty == 0);
                         ServerConfig.reduceChallengesPercent.set(true);
                         if (challengeDifficulty == 1){
                             for(int i = 0; i < VestigeCap.totalVestiges; i++)
@@ -74,13 +76,18 @@ public record SendClientDataToServerPacket(int id, String message) implements Cu
                         } else if (challengeDifficulty == 3){
                             for(int i = 0; i < VestigeCap.totalVestiges; i++)
                                 reduceList.add(10);
-                        } else if (challengeDifficulty == 4){
+                        } else {
                             for(int i = 0; i < VestigeCap.totalVestiges; i++)
                                 reduceList.add(0);
                         }
                         ServerConfig.reduceChallenges.set(reduceList);
                         List<Integer> scaleList = new ArrayList<>();
-                        if(vestigePower == 1){
+                        ServerConfig.maxPower.set(vestigePower == 0 ? 30D : 100D);
+                        if(vestigePower == 0){
+                            for(int i = 0; i < VestigeCap.totalVestiges; i++)
+                                scaleList.add(1);
+                            ServerConfig.powerBoost.set(1D);
+                        } else if(vestigePower == 1){
                             for(int i = 0; i < VestigeCap.totalVestiges; i++)
                                 scaleList.add(5);
                             ServerConfig.powerBoost.set(2D);

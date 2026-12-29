@@ -49,9 +49,9 @@ public class Catalyst extends Vestige{
             for(MobEffectInstance effectInstance: list){
                 if(effectInstance.getAmplifier() >= 4){
                     Random random = new Random();
-                    entity.addEffect(new MobEffectInstance(VPUtil.getRandomEffect(false),10*20,random.nextInt(3)));
-                    entity.addEffect(new MobEffectInstance(VPUtil.getRandomEffect(false),10*20,random.nextInt(3)));
-                    VPUtil.dealDamage(entity,player,player.damageSources().indirectMagic(entity,player),400,2);
+                    entity.addEffect(new MobEffectInstance(VPUtil.getRandomEffect(false),10*20,random.nextInt(4)));
+                    entity.addEffect(new MobEffectInstance(VPUtil.getRandomEffect(false),10*20,random.nextInt(4)));
+                    VPUtil.dealDamage(entity,player,player.damageSources().indirectMagic(entity,player),VPUtil.scalePower(400f,17,player),2);
                     if(clouds < 3){
                         CloudEntity cloudEntity = new CloudEntity(player.level(), entity);
                         cloudEntity.getPersistentData().putDouble("VPAbilityArea", VPUtil.abilityAreaMultiplier(player, 2, stack));
@@ -102,7 +102,7 @@ public class Catalyst extends Vestige{
                 continue;
             List<MobEffectInstance> list = new ArrayList<>();
             for(MobEffectInstance instance: VPUtil.getEffectsHas(entity, true)){
-                if(instance.getAmplifier() <= 4 || (isStellar(stack) && instance.getAmplifier() <= ConfigHandler.catalystLvlLimit.get())) {
+                if(instance.getAmplifier() < 4 || (isStellar(stack) && instance.getAmplifier() <= ConfigHandler.catalystLvlLimit.get())) {
                     list.add(instance);
                     entity.removeEffect(instance.getEffect());
                     stolen++;
@@ -110,7 +110,7 @@ public class Catalyst extends Vestige{
             }
             for(MobEffectInstance effectInstance: list){
                 player.addEffect(new MobEffectInstance(effectInstance.getEffect(),effectInstance.getDuration(),effectInstance.getAmplifier()));
-                entity.addEffect(new MobEffectInstance(VPUtil.getRandomEffect(false),10*20,random.nextInt(3)));
+                entity.addEffect(new MobEffectInstance(VPUtil.getRandomEffect(false),10*20,random.nextInt(4)));
                 addRadiance(3,stack,player);
             }
             VPUtil.spawnParticles(player, ParticleTypes.BUBBLE_COLUMN_UP,entity.getX(),entity.getY(),entity.getZ(),8,0,-0.5,0);
@@ -118,10 +118,8 @@ public class Catalyst extends Vestige{
         if(stolen > 0){
             List<MobEffectInstance> list = new ArrayList<>();
             for(MobEffectInstance instance: VPUtil.getEffectsHas(player, true)){
-                if(instance.getAmplifier() <= 4 || isStellar(stack)) {
-                    list.add(instance);
-                    player.removeEffect(instance.getEffect());
-                }
+                list.add(instance);
+                player.removeEffect(instance.getEffect());
             }
             for(MobEffectInstance effectInstance: list){
                 player.addEffect(new MobEffectInstance(effectInstance.getEffect(), (int) Math.min((effectInstance.getDuration()*(1+stolen*0.4)+40*20),effectInstance.getDuration()+10*60*20),effectInstance.getAmplifier()));

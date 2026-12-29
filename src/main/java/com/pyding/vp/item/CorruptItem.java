@@ -21,6 +21,8 @@ public class CorruptItem extends Item{
 
     @Override
     public net.minecraft.world.InteractionResult use(Level level, Player player, InteractionHand hand) {
+        if(level.isClientSide() || hand == InteractionHand.OFF_HAND)
+            return super.use(level, player, hand);
         VPUtil.useOrb(player.getOffhandItem(),player.getMainHandItem(),player);
         return super.use(level, player, hand);
     }

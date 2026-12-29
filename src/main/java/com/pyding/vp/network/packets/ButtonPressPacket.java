@@ -5,6 +5,7 @@ import com.pyding.vp.item.CelestialMirror;
 import com.pyding.vp.item.ModItems;
 import com.pyding.vp.item.MysteryChest;
 import com.pyding.vp.item.VipActivator;
+import com.pyding.vp.item.vestiges.Ball;
 import com.pyding.vp.network.PacketHandler;
 import com.pyding.vp.util.ConfigHandler;
 import com.pyding.vp.util.FreezeMechanics;
@@ -30,6 +31,7 @@ import java.util.Map;
 import java.util.UUID;
 
 public record ButtonPressPacket(int id) implements CustomPacketPayload {
+    public static final int BALL_AIR_DASH = 5;
     private static final String PENDING = "VPChestPendingRewards";
     public static final Type<ButtonPressPacket> TYPE = new Type<>(Identifier.fromNamespaceAndPath(VestigesOfThePresent.MODID, "button_press"));
     public static final StreamCodec<FriendlyByteBuf, ButtonPressPacket> STREAM_CODEC = StreamCodec.composite(ByteBufCodecs.INT, ButtonPressPacket::id, ButtonPressPacket::new);
@@ -43,7 +45,7 @@ public record ButtonPressPacket(int id) implements CustomPacketPayload {
         context.enqueueWork(() -> {
             if (!(context.player() instanceof ServerPlayer player)) return;
             int msgId = payload.id();
-            if (FreezeMechanics.isFullyFrozen(player) && (msgId >= 1 && msgId <= 4 || msgId == 6665242)) return;
+            if (FreezeMechanics.isFullyFrozen(player) && (msgId >= 1 && msgId <= BALL_AIR_DASH || msgId == 6665242)) return;
             if (msgId == 6665242) {
                 openChest(player);
             } else if (msgId == 42) {
@@ -53,6 +55,8 @@ public record ButtonPressPacket(int id) implements CustomPacketPayload {
                 }
             } else if (msgId >= 1 && msgId <= 4) {
                 player.getPersistentData().putBoolean("VPButton" + msgId, true);
+            } else if (msgId == BALL_AIR_DASH) {
+                Ball.airDash(player);
             }
         });
     }

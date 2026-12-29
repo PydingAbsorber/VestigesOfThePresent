@@ -23,7 +23,7 @@ public class CorruptFragment extends Item{
     @Override
     public void inventoryTick(ItemStack stack, net.minecraft.server.level.ServerLevel p_41405_, Entity entity, net.minecraft.world.entity.EquipmentSlot p_41407_) {
         super.inventoryTick(stack, p_41405_, entity, p_41407_);
-        if (stack.getCount() >= 64 && entity instanceof Player player) {
+        if (stack.getCount() >= 64 && !entity.level().isClientSide() && entity instanceof Player player) {
             List<ItemStack> inventoryItems = player.getInventory().getNonEquipmentItems();
             for (ItemStack inventoryStack : inventoryItems) {
                 if (inventoryStack.getItem() instanceof StellarFragment) {

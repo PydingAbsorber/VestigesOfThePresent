@@ -107,6 +107,8 @@ public class ChallengeScreen extends Screen {
         Component titleComponent;
         if(challenge == 13)
             titleComponent = Component.translatable("vp.get." + challenge, ServerConfig.rareItemChance.get()*100+"%").append(Component.literal((String)data[1])).withStyle(ChatFormatting.GRAY);
+        else if(challenge == 12)
+            titleComponent = Component.translatable("vp.get." + challenge, Minecraft.getInstance().player.getPersistentData().getIntOr("VPMaxChallenge" + challenge, 0)).append(Component.literal((String)data[1])).withStyle(ChatFormatting.GRAY);
         else titleComponent = Component.translatable("vp.get."+challenge).append(Component.literal((String)data[1])).withStyle(ChatFormatting.GRAY);
         if(challenge != 9) {
             List<FormattedCharSequence> lines = font.split(titleComponent, this.width / 2);

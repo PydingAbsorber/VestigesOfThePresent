@@ -38,6 +38,24 @@ public class VortexEntity extends Projectile {
 
     }
 
+    @Override
+    protected void addAdditionalSaveData(net.minecraft.world.level.storage.ValueOutput tag) {
+        super.addAdditionalSaveData(tag);
+        tag.putString("VPItems", String.join(",", items));
+        tag.putInt("VPFrags", frags);
+        tag.putInt("VPAge", tickCount);
+    }
+
+    @Override
+    protected void readAdditionalSaveData(net.minecraft.world.level.storage.ValueInput tag) {
+        super.readAdditionalSaveData(tag);
+        items.clear();
+        for (String item : tag.getStringOr("VPItems", "").split(","))
+            if (!item.isBlank()) items.add(item);
+        frags = tag.getIntOr("VPFrags", 0);
+        tickCount = tag.getIntOr("VPAge", 0);
+    }
+
     public VortexEntity(Level pLevel, LivingEntity owner) {
         this(ModEntities.VORTEX.get(), pLevel);
         setOwner(owner);
@@ -60,10 +78,11 @@ public class VortexEntity extends Projectile {
         if(level().isClientSide())
             return;
         float r = 5;
-        Player player = (Player) getOwner();
+        Player player = getOwner() instanceof Player owner ? owner : null;
         int maxSize = Vortex.getItems().size()-ConfigHandler.vortexReduction.get();
         if(player == null) {
-            discard();
+            // The owner left the game or the dimension: keep the collected items and wait.
+            tickCount--;
             return;
         }
         if(tickCount <= 2 && !level().isClientSide())
@@ -110,6 +129,7 @@ public class VortexEntity extends Projectile {
                     discard();
                     if(frags > 0)
                         VPUtil.giveStack(new ItemStack(ModItems.STELLAR.get(),frags),player);
+                    return;
                 }
             }
         }

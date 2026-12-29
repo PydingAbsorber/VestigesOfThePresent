@@ -48,7 +48,7 @@ public class Trigon extends Vestige{
         for (LivingEntity entity: list){
             float shield = VPUtil.getShield(entity);
             overshields += shield*0.3f;
-            entity.getPersistentData().putFloat("VPShield",shield*0.6f);
+            entity.getPersistentData().putFloat("VPShield",shield*0.7f);
             VPUtil.spawnParticles(player, ParticleTypes.WAX_ON,entity.getX(),entity.getY(),entity.getZ(),8,0,-0.5,0);
         }
         if (list.isEmpty()) {
@@ -57,7 +57,7 @@ public class Trigon extends Vestige{
         }
         int numba = random.nextInt(list.size());
         if(isStellar(stack) && VPUtil.getOverShield(player) > 0 && player.getPersistentData().getFloatOr("VPOverShieldMax", 0.0F) > 0) {
-            float amount = 1+(1-(VPUtil.getOverShield(player)/player.getPersistentData().getFloatOr("VPOverShieldMax", 0.0F)))/2;
+            float amount = (1-(VPUtil.getOverShield(player)/player.getPersistentData().getFloatOr("VPOverShieldMax", 0.0F)))/2;
             player.getAttributes().addTransientAttributeModifiers(VPUtil.createAttributeMap(Attributes.MAX_HEALTH, VPUtil.scalePower(amount,19,player), AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL, "vp.trigon_hp_boost"));
         }
         VPUtil.addOverShield(list.get(numba),overshields,false);

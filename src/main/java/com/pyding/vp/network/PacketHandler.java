@@ -28,6 +28,8 @@ public class PacketHandler {
         registrar.playToClient(SuckPacket.TYPE, SuckPacket.STREAM_CODEC);
         registrar.playToClient(ItemAnimationPacket.TYPE, ItemAnimationPacket.STREAM_CODEC);
         registrar.playToClient(StackNbtSync.TYPE, StackNbtSync.STREAM_CODEC);
+        registrar.playToClient(BallFxPacket.TYPE, BallFxPacket.STREAM_CODEC);
+        registrar.playToClient(CatFxPacket.TYPE, CatFxPacket.STREAM_CODEC);
         registrar.playToClient(SendStackToClient.TYPE, SendStackToClient.STREAM_CODEC);
         registrar.playToServer(ButtonPressPacket.TYPE, ButtonPressPacket.STREAM_CODEC, ButtonPressPacket::handle);
         registrar.playToServer(SendClientDataToServerPacket.TYPE, SendClientDataToServerPacket.STREAM_CODEC, SendClientDataToServerPacket::handle);

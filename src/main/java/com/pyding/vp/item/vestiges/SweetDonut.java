@@ -29,17 +29,19 @@ public class SweetDonut extends Vestige{
     public void doSpecial(long seconds, Player player, Level level, ItemStack stack) {
         VPUtil.play(player,SoundRegistry.HEAL3.get());
         VPUtil.spawnParticles(player, ParticleTypes.HEART,1,1,0,-0.1,0,1,false);
+        boolean low = player.getHealth() <= player.getMaxHealth() * 0.5;
         player.heal(VPUtil.scalePower(player.getMaxHealth()*0.4f,6,player));
         if(player instanceof ServerPlayer serverPlayer) {
             VPUtil.clearEffects(serverPlayer,false);
-            if (serverPlayer.getHealth() <= serverPlayer.getMaxHealth() * 0.5) {
+            if (low) {
                 serverPlayer.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 20 * 20, 4));
                 PacketHandler.sendToClient(new PlayerFlyPacket(4), serverPlayer);
             }
         }
-        float shieldBonus = VPUtil.scalePower(player.getPersistentData().getFloatOr("VPShieldBonusDonut", 0.0F),6,player);
-        if(VPUtil.getShield(player) < player.getMaxHealth()*3*(1+shieldBonus/100))
-            VPUtil.addShield(player,player.getMaxHealth()*3,false);
+        float shieldBonus = player.getPersistentData().getFloatOr("VPShieldBonusDonut", 0.0F);
+        float shield = VPUtil.scalePower(player.getMaxHealth()*3,6,player);
+        if(VPUtil.getShield(player) < shield*(1+shieldBonus/100))
+            VPUtil.addShield(player,shield,false);
         super.doSpecial(seconds, player, level, stack);
     }
 
@@ -60,6 +62,12 @@ public class SweetDonut extends Vestige{
         if(player.getHealth() <= player.getMaxHealth()*0.5)
             bonus *= 2;
         player.getPersistentData().putFloat("VPHealBonusDonutPassive",bonus);
+        // The bonuses of Saturation last only while there are Shields.
+        float saturation = VPUtil.getShield(player) > 0 ? player.getPersistentData().getFloatOr("VPSaturation", 0F) : 0;
+        player.getPersistentData().putFloat("VPHealBonusDonut", VPUtil.scalePower(saturation / 10,6,player));
+        player.getPersistentData().putFloat("VPShieldBonusDonut", VPUtil.scalePower(saturation,6,player));
+        if (saturation <= 0)
+            player.getPersistentData().putFloat("VPDurationBonusDonut", 0);
         if(isStellar(stack) && VPUtil.getShield(player)>0)
             VPUtil.clearEffects(player,false);
         if(player.getHealth() >= player.getMaxHealth() && player.hasEffect(MobEffects.REGENERATION)){
@@ -74,8 +82,6 @@ public class SweetDonut extends Vestige{
             if(player.tickCount % 20 == 0)
                 VPUtil.spawnParticles(player, ParticleTypes.HEART,1,1,0,-0.1,0,1,false);
             float saturation = player.getPersistentData().getFloatOr("VPSaturation", 0.0F);
-            player.getPersistentData().putFloat("VPHealBonusDonut", saturation / 10);
-            player.getPersistentData().putFloat("VPShieldBonusDonut", saturation);
             player.getPersistentData().putFloat("VPDurationBonusDonut", saturation / 10);
         }
         super.whileUltimate(player, stack);

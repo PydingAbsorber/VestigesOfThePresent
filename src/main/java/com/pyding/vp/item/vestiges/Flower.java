@@ -34,7 +34,7 @@ public class Flower extends Vestige{
                     entity.getPersistentData().putLong("VPFlowerStellar", System.currentTimeMillis() + 100);
             }
             player.getPersistentData().putFloat("VPHealResFlower", -healRes);
-            player.getPersistentData().putFloat("VPShieldBonusFlower", healRes * 10);
+            player.getPersistentData().putFloat("VPShieldBonusFlower", VPUtil.scalePower(healRes * 10,16,player));
         } else if(player.getPersistentData().getFloatOr("VPHealResFlower", 0.0F) != 0 || player.getPersistentData().getFloatOr("VPShieldBonusFlower", 0.0F) != 0){
             player.getPersistentData().putFloat("VPHealResFlower", 0);
             player.getPersistentData().putFloat("VPShieldBonusFlower", 0);
@@ -53,7 +53,7 @@ public class Flower extends Vestige{
                     setSpecialActive(true,stack);
                     setCdSpecialActive(cdSpecialActive(stack)+specialCd(stack),stack);     //time until cd recharges in seconds*tps
                     Random random = new Random();
-                    if(!(VPUtil.getSet(player) == 3 && random.nextDouble() < VPUtil.getChance(0.3,player)) || random.nextDouble() < VPUtil.getChance(player.getPersistentData().getFloatOr("VPDepth", 0.0F)/10,player))
+                    if(!savesCharge(player))
                         setCurrentChargeSpecial(currentChargeSpecial(stack) - 1, stack);
                     if(damageType == null)
                         init(stack);
@@ -83,6 +83,7 @@ public class Flower extends Vestige{
                 damage += stack2.getDamageValue();
         }
         damage *= ConfigHandler.flowerShield.get();
+        damage = VPUtil.scalePower(damage,16,player);
         for(LivingEntity entity: VPUtil.getCreaturesAndPlayersAround(player,30,30,30)){
             if(entity instanceof Player && !VPUtil.isFriendlyFireBetween(player,entity) && !VPUtil.isProtectedFromHit(player,entity) && entity != player)
                 continue;

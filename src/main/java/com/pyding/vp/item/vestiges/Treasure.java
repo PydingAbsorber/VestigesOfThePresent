@@ -29,7 +29,7 @@ public class Treasure extends Vestige{
 
     @Override
     public void dataInit(int vestigeNumber, ChatFormatting color, int specialCharges, int specialCd, int ultimateCharges, int ultimateCd, int specialMaxTime, int ultimateMaxTime, boolean hasDamage, ItemStack stack) {
-        super.dataInit(26, ChatFormatting.GOLD, 3, 60, 1, 145, 3, 30, true, stack);
+        super.dataInit(26, ChatFormatting.GOLD, 3, 60, 1, 145, 3, 20, true, stack);
     }
 
     @Override
@@ -40,7 +40,7 @@ public class Treasure extends Vestige{
     }
 
     public int getRadius(ItemStack stack){
-        return Math.min(11,Math.max(1,VPUtil.getNbtI(stack, "VPRadius")));
+        return Math.min(10,Math.max(0,VPUtil.getNbtI(stack, "VPRadius")));
     }
 
     @Override
@@ -51,10 +51,10 @@ public class Treasure extends Vestige{
                 VPUtil.setNbt(stack,"VPEarthquake",earthquake+1);
             for(LivingEntity entity: VPUtil.getAbilityEntities(player,Math.max(1,3 * earthquake),Math.max(1,earthquake),Math.max(1,3 * earthquake),true,2,stack)){
                 if(entity != player) {
-                    VPUtil.dealDamage(entity,player,player.damageSources().inWall(),player.getArmorValue()*(4+earthquake),2,true);
+                    VPUtil.dealDamage(entity,player,player.damageSources().inWall(),VPUtil.scalePower((float)player.getArmorValue()*(4+earthquake),26,player),2,true);
                 }
             }
-            if (player instanceof ServerPlayer serverPlayer) {
+            if (player instanceof ServerPlayer serverPlayer && holdsPickaxe(player)) {
                 createOvalHoleUnderPlayer(serverPlayer, Math.max(1,3 * earthquake), Math.max(1,earthquake));
             }
         }
@@ -64,7 +64,7 @@ public class Treasure extends Vestige{
     @Override
     public void whileUltimate(Player player, ItemStack stack) {
         int radius = VPUtil.getNbtI(stack, "VPRadiusOst");
-        while (radius > 10){
+        while (radius >= 10){
             radius -= 10;
             VPUtil.setNbt(stack,"VPRadius", (VPUtil.getNbtI(stack, "VPRadius") + 1));
         }
@@ -75,14 +75,23 @@ public class Treasure extends Vestige{
     @Override
     public void doUltimate(long seconds, Player player, Level level, ItemStack stack) {
         VPUtil.setNbt(stack,"VPRadius",0);
+        VPUtil.setNbt(stack,"VPRadiusOst",0);
         super.doUltimate(seconds, player, level, stack);
     }
 
     @Override
     public void curioTick(SlotContext slotContext, ItemStack stack) {
         super.curioTick(slotContext, stack);
+        if(slotContext.entity() instanceof ServerPlayer serverPlayer){
+            // stacks made before the ultimate was shortened keep the old duration
+            if (ultimateDurationBase(stack) != ULTIMATE_TIME) {
+                setUltimateDurationBase(ULTIMATE_TIME, stack);
+                applyBonus(stack, serverPlayer);
+            }
+            continueDigging(serverPlayer);
+        }
         if(slotContext.entity() instanceof Player player && player.tickCount % 20 == 0){
-            if(player.getMainHandItem().is(net.minecraft.tags.ItemTags.PICKAXES) || player.getOffhandItem().is(net.minecraft.tags.ItemTags.PICKAXES)){
+            if(holdsPickaxe(player)){
                 float armor = VPUtil.scalePower(getOres(player)/20,26,player);
                 float tough = VPUtil.scalePower(getMinerals(player)/32,26,player);
                 player.getAttributes().addTransientAttributeModifiers(VPUtil.createAttributeMap(Attributes.ARMOR,armor, AttributeModifier.Operation.ADD_VALUE,"vp.treasure.armor"));
@@ -92,6 +101,67 @@ public class Treasure extends Vestige{
                 VPUtil.removeAttributeModifier(player,Attributes.ARMOR_TOUGHNESS,"vp.treasure.armor_tough");
             }
         }
+    }
+
+    private static final long ULTIMATE_TIME = 20 * 1000L;
+    /** A full radius is 9261 blocks, so they are broken in portions. */
+    private static final int BLOCKS_PER_TICK = 600;
+    private static final java.util.Map<ServerPlayer, DigJob> DIG_JOBS = new java.util.WeakHashMap<>();
+    private static boolean digging;
+
+    private record DigJob(ServerLevel level, float hardness, java.util.ArrayDeque<BlockPos> blocks) {}
+
+    private static boolean holdsPickaxe(Player player) {
+        return player.getMainHandItem().is(net.minecraft.tags.ItemTags.PICKAXES) || player.getOffhandItem().is(net.minecraft.tags.ItemTags.PICKAXES);
+    }
+
+    /** True while the vestige itself breaks blocks: those must not start a new area. */
+    public static boolean isDigging() {
+        return digging;
+    }
+
+    public static void dig(ServerPlayer player, BlockPos center, float hardness, int radius) {
+        if (radius <= 0 || !(player.level() instanceof ServerLevel level)) return;
+        java.util.List<BlockPos> blocks = new java.util.ArrayList<>();
+        for (int x = -radius; x <= radius; x++) {
+            for (int y = -radius; y <= radius; y++) {
+                for (int z = -radius; z <= radius; z++) {
+                    if (x != 0 || y != 0 || z != 0) blocks.add(center.offset(x, y, z));
+                }
+            }
+        }
+        blocks.sort(java.util.Comparator.comparingDouble(pos -> pos.distSqr(center)));
+        DIG_JOBS.put(player, new DigJob(level, hardness, new java.util.ArrayDeque<>(blocks)));
+        continueDigging(player);
+    }
+
+    private static void continueDigging(ServerPlayer player) {
+        DigJob job = DIG_JOBS.get(player);
+        if (job == null || digging) return;
+        if (job.level() != player.level() || !player.isAlive()) {
+            DIG_JOBS.remove(player);
+            return;
+        }
+        digging = true;
+        try {
+            for (int i = 0; i < BLOCKS_PER_TICK && !job.blocks().isEmpty(); i++) {
+                ItemStack tool = player.getMainHandItem();
+                // a big area must not eat the whole pickaxe
+                if (tool.isDamageableItem() && tool.getMaxDamage() - tool.getDamageValue() <= 2) {
+                    job.blocks().clear();
+                    break;
+                }
+                BlockPos pos = job.blocks().poll();
+                if (!job.level().isLoaded(pos) || job.level().isEmptyBlock(pos)) continue;
+                BlockState state = job.level().getBlockState(pos);
+                float speed = state.getDestroySpeed(job.level(), pos);
+                if (speed >= 0 && Math.abs(speed - job.hardness()) <= 1.5f && player.hasCorrectToolForDrops(state))
+                    player.gameMode.destroyBlock(pos);
+            }
+        } finally {
+            digging = false;
+        }
+        if (job.blocks().isEmpty()) DIG_JOBS.remove(player);
     }
 
     public static float getOres(Player player){
@@ -106,10 +176,8 @@ public class Treasure extends Vestige{
     public static float getMinerals(Player player){
         float ores = 0;
         for(ItemStack stack: player.getInventory().getNonEquipmentItems()){
-            for(String name: ConfigHandler.mineralCluster.get().toString().split(",")){
-                if(stack.getItem().getDescriptionId().equals(name))
-                    ores += stack.getCount();
-            }
+            if(com.pyding.vp.item.MineralCluster.getDrops().contains(stack.getItem()) && stack.getMaxStackSize() > 1 && !VPUtil.getOres().contains(stack.getItem().getDescriptionId()))
+                ores += stack.getCount();
         }
         return ores;
     }

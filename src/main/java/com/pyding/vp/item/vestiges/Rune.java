@@ -41,12 +41,12 @@ public class Rune extends Vestige{
     public void doUltimate(long seconds, Player player, Level level, ItemStack stack) {
         VPUtil.play(player, SoundRegistry.RUNE2.get());
         for(LivingEntity entity: VPUtil.getCreaturesAndPlayersAround(player,20,20,20)){
-            if(entity instanceof Player && !VPUtil.isFriendlyFireBetween(player,entity) && !VPUtil.isProtectedFromHit(player,entity))
+            if(entity instanceof Player && entity != player && !VPUtil.isFriendlyFireBetween(player,entity) && !VPUtil.isProtectedFromHit(player,entity))
                 continue;
             VPUtil.spawnSphere(entity,ParticleTypes.FLAME,30,5,1);
-            entity.getPersistentData().putLong("VPRuneUlt",seconds);
-            entity.getAttributes().addTransientAttributeModifiers(VPUtil.createAttributeMap(Attributes.ARMOR, VPUtil.scalePower(20*(1 + VPUtil.getShieldBonus(entity)),21,player), AttributeModifier.Operation.ADD_VALUE,"vp.rune"));
-            entity.getAttributes().addTransientAttributeModifiers(VPUtil.createAttributeMap(Attributes.ARMOR_TOUGHNESS, VPUtil.scalePower(20*(1 + VPUtil.getShieldBonus(entity)),21,player), AttributeModifier.Operation.ADD_VALUE,"vp.rune2"));
+            entity.getPersistentData().putLong("VPRuneUlt",System.currentTimeMillis()+seconds);
+            entity.getAttributes().addTransientAttributeModifiers(VPUtil.createAttributeMap(Attributes.ARMOR, VPUtil.scalePower(20*Math.max(0, 1 + VPUtil.getShieldBonus(entity)/100),21,player), AttributeModifier.Operation.ADD_VALUE,"vp.rune"));
+            entity.getAttributes().addTransientAttributeModifiers(VPUtil.createAttributeMap(Attributes.ARMOR_TOUGHNESS, VPUtil.scalePower(20*Math.max(0, 1 + VPUtil.getShieldBonus(entity)/100),21,player), AttributeModifier.Operation.ADD_VALUE,"vp.rune2"));
         }
         super.doUltimate(seconds, player, level, stack);
     }

@@ -23,26 +23,26 @@ public class Chaos extends Vestige{
         super.dataInit(14, ChatFormatting.DARK_PURPLE, 1, 20, 1, 30, 20, 20, hasDamage, stack);
     }
 
-    int strelyalki = 0;
     @Override
     public void doUltimate(long seconds, Player player, Level level, ItemStack stack) {
         VPUtil.play(player,SoundRegistry.CHAOS_CORE.get());
-        strelyalki = VPUtil.scalePower(10 + new Random().nextInt(70),14,player);
+        player.getPersistentData().putInt("VPChaosArrows", VPUtil.scalePower(10 + new Random().nextInt(70),14,player));
         VPUtil.spawnParticles(player, ParticleTypes.NAUTILUS,12,1,0,-0.1,0,1,false);
         super.doUltimate(seconds, player, level, stack);
     }
 
     @Override
     public void whileUltimate(Player player, ItemStack stack) {
+        int strelyalki = player.getPersistentData().getIntOr("VPChaosArrows", 0);
         if(strelyalki > 0){
             double range = 5 * VPUtil.abilityAreaMultiplier(player, 3, stack);
             for(Object o: VPUtil.getEntitiesAroundOfType(Projectile.class,player,range,range,range,false)){
                 if(o instanceof Projectile projectile){
                     Entity entity = projectile.getOwner();
-                    if(entity != player) {
+                    if(entity != player && strelyalki > 0) {
                         projectile.setDeltaMovement(projectile.getDeltaMovement().reverse());
                         projectile.setOwner(player);
-                        strelyalki--;
+                        player.getPersistentData().putInt("VPChaosArrows", --strelyalki);
                     }
                 }
             }
@@ -54,14 +54,14 @@ public class Chaos extends Vestige{
     public void doSpecial(long seconds, Player player, Level level, ItemStack stack) {
         VPUtil.play(player,SoundRegistry.CHAOS_CORE.get());
         Random random = new Random();
-        player.getPersistentData().putInt("VPChaos",random.nextInt(ConfigHandler.chaosCharges.get()));
+        player.getPersistentData().putInt("VPChaos",random.nextInt(ConfigHandler.chaosCharges.get()) + 1);
         VPUtil.spawnParticles(player, ParticleTypes.NAUTILUS,12,1,0,-0.1,0,1,false);
         super.doSpecial(seconds, player, level, stack);
     }
 
     @Override
     public void ultimateEnds(Player player, ItemStack stack) {
-        strelyalki = 0;
+        player.getPersistentData().putInt("VPChaosArrows", 0);
         super.ultimateEnds(player, stack);
     }
 }

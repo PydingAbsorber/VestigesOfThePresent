@@ -40,12 +40,12 @@ public class Midas extends Vestige{
         int kills = VPUtil.getNbtI(stack, "VPKills");
         if(kills != 0) {
             if (player.isShiftKeyDown()) {
-                if(kills > 9*9){
+                if(kills >= 9*9){
                     player.addItem(new ItemStack(Items.GOLD_BLOCK, 1));
                     VPUtil.setNbt(stack,"VPKills",kills-9*9);
                 }
             } else {
-                if(kills > 9) {
+                if(kills >= 9) {
                     player.addItem(new ItemStack(Items.GOLD_INGOT, 1));
                     VPUtil.setNbt(stack,"VPKills",kills-9);
                 }
@@ -72,13 +72,13 @@ public class Midas extends Vestige{
             VPUtil.play(player,SoundRegistry.SUCCESS.get());
         } else VPUtil.play(player,SoundEvents.IRON_GOLEM_DEATH);
         while (kills > 0 && isStellar(stack)) {
-            if (kills > 9 * 9 * 9) {
+            if (kills >= 9 * 9 * 9) {
                 player.addItem(new ItemStack(Items.GOLD_BLOCK, 9));
                 kills -= 9 * 9 * 9;
-            } else if (kills > 9 * 9) {
+            } else if (kills >= 9*9) {
                 player.addItem(new ItemStack(Items.GOLD_BLOCK, 1));
                 kills -= 9 * 9;
-            } else if (kills > 9) {
+            } else if (kills >= 9) {
                 player.addItem(new ItemStack(Items.GOLD_INGOT, 1));
                 kills -= 9;
             } else {

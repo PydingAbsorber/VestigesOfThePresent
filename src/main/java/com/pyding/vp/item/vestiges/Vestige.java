@@ -70,7 +70,7 @@ public class Vestige extends Item implements ICurioItem {
                 booster = 1.4f;
             else if(isStellar(stack))
                 booster = 1.2f;
-            number *= booster;
+            number *= booster * (1 + VPUtil.getAccessoryRadianceBonus(player) / 100F);
             if(VPUtil.hasVestige(ModItems.TREASURE.get(),player)) {
                 ItemStack vestige = VPUtil.getVestigeStack(Treasure.class,player);
                 if(isUltimateActive(vestige))
@@ -388,6 +388,20 @@ public class Vestige extends Item implements ICurioItem {
         VPUtil.setNbt(stack,"VPUltimateMaxTime",time);
     }
 
+    /** Accessory set 3 and the stellar Abyssal Pearl (1% per 10 blocks of depth, up to 30%) can keep the charge. */
+    protected static boolean savesCharge(Player player){
+        Random random = new Random();
+        if(VPUtil.getSet(player) == 3 && random.nextDouble() < 0.3)
+            return true;
+        double depth = Math.min(0.3, player.getPersistentData().getFloatOr("VPDepth", 0.0F)/1000);
+        return depth > 0 && random.nextDouble() < VPUtil.getChance(depth,player);
+    }
+
+    /** Sweet Donut stores its duration bonus in percent. */
+    protected static long donutDuration(long time, Player player){
+        return (long)(time * (1 + player.getPersistentData().getFloatOr("VPDurationBonusDonut", 0.0F)/100));
+    }
+
     public int setSpecialActive(long seconds, Player player, ItemStack stack){
         if((player.getPersistentData().getLongOr("VPForbidden", 0L) > System.currentTimeMillis() || player.getPersistentData().getLongOr("VPBubble", 0L) > System.currentTimeMillis()) && (vestigeNumber != 17 || !isStellar(stack))){
             if(player instanceof ServerPlayer serverPlayer)
@@ -400,7 +414,7 @@ public class Vestige extends Item implements ICurioItem {
                 setSpecialActive(true,stack);
                 setCdSpecialActive(cdSpecialActive(stack)+specialCd(stack),stack);     //time until cd recharges in seconds*tps
                 Random random = new Random();
-                if(!(VPUtil.getSet(player) == 3 && random.nextDouble() < VPUtil.getChance(0.3,player)) || random.nextDouble() < VPUtil.getChance(player.getPersistentData().getFloatOr("VPDepth", 0.0F)/10,player))
+                if(!savesCharge(player))
                     setCurrentChargeSpecial(currentChargeSpecial(stack) - 1, stack);
                 if(damageType == null)
                     init(stack);
@@ -423,21 +437,21 @@ public class Vestige extends Item implements ICurioItem {
         }
         if(currentChargeUltimate(stack) > 0) {
             if(!player.level().isClientSide()) {
+                seconds = donutDuration(seconds, player);
                 setTimeUlt(System.currentTimeMillis() + seconds,stack);  //active time in real seconds
                 setUltimateActive(true,stack);
                 prepareUltimateArea(player, stack);
                 //setCdUltimateActive(cdUltimateActive(stack)+ultimateCd(stack),stack);     //time until cd recharges in seconds*tps
                 Random random = new Random();
-                if(!(VPUtil.getSet(player) == 3 && random.nextDouble() < VPUtil.getChance(0.3,player)) || random.nextDouble() < VPUtil.getChance(player.getPersistentData().getFloatOr("VPDepth", 0.0F)/10,player))
+                if(!savesCharge(player))
                     setCurrentChargeUltimate(currentChargeUltimate(stack)-1,stack);
-                long bonus = 1+(long)player.getPersistentData().getFloatOr("VPDurationBonusDonut", 0.0F)/1000;
                 if(damageType == null)
                     init(stack);
                 player.getPersistentData().putLong("VPForbidden",System.currentTimeMillis()+ConfigHandler.vestigesCooldown.get());
                 if(VPUtil.hasCurse(player,3)) {
                     player.getPersistentData().putLong("VPForbidden",System.currentTimeMillis()+3000);
                 }
-                this.doUltimate(seconds*bonus, player, player.level(), stack);
+                this.doUltimate(seconds, player, player.level(), stack);
                 VPUtil.onVestigeAbilityUsed(player);
             } else this.localSpecial(player);
         }
@@ -517,6 +531,13 @@ public class Vestige extends Item implements ICurioItem {
         ServerPlayer playerServer = (ServerPlayer) slotContext.entity();
         if (initialized || (playerServer.tickCount % 20 == 0 && VPUtil.getNbtI(stack, "VPAccessorySetVersion") != 1)) applyBonus(stack, playerServer);
         if(playerServer.tickCount % 20 == 0) {
+            // The music starts and stops by itself, so the times have to be counted again.
+            int song = (playerServer.getPersistentData().getLongOr("VPJuke", 0L) >= System.currentTimeMillis() && VPUtil.hasVestige(ModItems.LYRA.get(), playerServer) ? 1 : 0)
+                    + (VPUtil.hasLyra(playerServer, 7) ? 2 : 0);
+            if (VPUtil.getNbtI(stack, "VPSongState") != song) {
+                VPUtil.setNbt(stack, "VPSongState", song);
+                applyBonus(stack, playerServer);
+            }
             VPUtil.setNbt(stack,"VPPower",VPUtil.getPower(vestigeNumber,playerServer));
             refreshUltimateDuration(stack, playerServer);
         }
@@ -631,7 +652,7 @@ public class Vestige extends Item implements ICurioItem {
                     components.accept(Component.translatable("vp.get.16.fail").withStyle(ChatFormatting.GRAY));
             }
             else {
-                components.accept(Component.translatable("vp.get." + vestigeNumber).withStyle(ChatFormatting.GRAY));
+                components.accept(Component.translatable("vp.get." + vestigeNumber, player.getPersistentData().getIntOr("VPMaxChallenge" + vestigeNumber, 0)).withStyle(ChatFormatting.GRAY));
             }
             int progress = cap.getChallenge(vestigeNumber);
             if(vestigeNumber == 12)

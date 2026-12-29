@@ -15,6 +15,11 @@ public class SoundRegistry {
         SOUND_EVENTS.register(eventBus);
     }
 
+    public static final DeferredHolder<SoundEvent, SoundEvent> BALL_STRIKE = registerSoundEvent("ball_strike");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BALL_CRACKLE = registerSoundEvent("ball_crackle");
+    public static final DeferredHolder<SoundEvent, SoundEvent> CAT_SLASH = registerSoundEvent("cat_slash");
+    public static final DeferredHolder<SoundEvent, SoundEvent> CAT_BLOODLOSS = registerSoundEvent("cat_bloodloss");
+    public static final DeferredHolder<SoundEvent, SoundEvent> CAT_GALLOP = registerSoundEvent("cat_gallop");
     public static final DeferredHolder<SoundEvent, SoundEvent> WIND1 = registerSoundEvent("wind1");
     public static final DeferredHolder<SoundEvent, SoundEvent> WIND2 = registerSoundEvent("wind2");
     public static final DeferredHolder<SoundEvent, SoundEvent> BLACK_HOLE = registerSoundEvent("black_hole");

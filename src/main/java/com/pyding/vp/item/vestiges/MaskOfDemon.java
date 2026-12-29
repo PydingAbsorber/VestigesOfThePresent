@@ -112,7 +112,7 @@ public class MaskOfDemon extends Vestige{
                     setSpecialActive(true,stack);
                     setCdSpecialActive(cdSpecialActive(stack)+specialCd(stack),stack);     //time until cd recharges in seconds*tps
                     Random random = new Random();
-                    if(!(VPUtil.getSet(player) == 3 && random.nextDouble() < VPUtil.getChance(0.3,player)) || random.nextDouble() < VPUtil.getChance(player.getPersistentData().getFloatOr("VPDepth", 0.0F)/10,player))
+                    if(!savesCharge(player))
                         setCurrentChargeSpecial(currentChargeSpecial(stack) - 1, stack);
                     if(damageType == null)
                         init(stack);

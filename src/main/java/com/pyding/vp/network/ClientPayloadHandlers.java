@@ -25,6 +25,8 @@ public final class ClientPayloadHandlers {
         event.register(SuckPacket.TYPE, SuckPacket::handle);
         event.register(ItemAnimationPacket.TYPE, ItemAnimationPacket::handle);
         event.register(StackNbtSync.TYPE, StackNbtSync::handle);
+        event.register(BallFxPacket.TYPE, BallFxPacket::handle);
+        event.register(CatFxPacket.TYPE, CatFxPacket::handle);
         event.register(SendStackToClient.TYPE, SendStackToClient::handle);
     }
 

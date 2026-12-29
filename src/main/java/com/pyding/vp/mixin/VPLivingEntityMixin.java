@@ -7,7 +7,6 @@ import com.pyding.vp.util.ServerConfig;
 import com.pyding.vp.util.VPUtil;
 import net.minecraft.core.Holder;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -16,9 +15,6 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.enchantment.Enchantment;
-import net.minecraft.world.item.enchantment.EnchantmentHelper;
-import net.minecraft.world.item.enchantment.ItemEnchantments;
 import net.minecraft.world.level.Level;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -33,22 +29,6 @@ import java.util.Map;
 
 @Mixin(value = LivingEntity.class, priority = 0)
 public abstract class VPLivingEntityMixin {
-
-    @Inject(method = "getDamageAfterMagicAbsorb",at = @At("RETURN"),cancellable = true, require = 1)
-    protected void fuckEnchantmentsFinallyIHope(DamageSource p_21193_, float p_21194_,CallbackInfoReturnable<Float> info){
-        if(!p_21193_.is(DamageTypeTags.BYPASSES_ENCHANTMENTS)) {
-            for (ItemStack stack : VPUtil.getArmorSlots((LivingEntity)(Object)this)) {
-                ItemEnchantments enchantments = stack.getEnchantments();
-                for (Holder<Enchantment> enchantment : enchantments.keySet()) {
-                    if (enchantments.getLevel(enchantment) < 0 && ((Entity)(Object)this).level() instanceof ServerLevel serverLevel) {
-                        float k = EnchantmentHelper.getDamageProtection(serverLevel,(LivingEntity)(Object)this, p_21193_);
-                        info.setReturnValue(p_21194_ * (1.0F - k / 25.0F));
-                        return;
-                    }
-                }
-            }
-        }
-    }
 
     @Inject(method = "getHealth",at = @At("HEAD"),cancellable = true, require = 1)
     protected void getHealth(CallbackInfoReturnable<Float> cir){
@@ -102,6 +82,12 @@ public abstract class VPLivingEntityMixin {
             }
             cir.setReturnValue(maxHealth); //i hate this so fucking much, some bullshit server mod locks hp to 2048 and thats it
         }
+        // The attribute stops at 1024, which took the added health away from the bosses of Cruel mode.
+        else if(cir.getReturnValue() >= 1024 && !(entity instanceof Player) && ConfigHandler.isLoaded() && ServerConfig.cruelMode.get() && VPUtil.isBoss(entity) && !VPUtil.isNightmareBoss(entity)){
+            float maxHealth = VPUtil.uncappedMaxHealth(entity);
+            if(maxHealth > cir.getReturnValue())
+                cir.setReturnValue(maxHealth);
+        }
     }
 
     @Inject(method = "getScale",at = @At("RETURN"),cancellable = true, require = 1)
@@ -144,7 +130,7 @@ public abstract class VPLivingEntityMixin {
                 ci.cancel();
                 if(oneHourOfTortures)
                     VPUtil.setRoflanEbalo(player,VPUtil.deathTime+System.currentTimeMillis());
-            }
+            } else VipActivator.discardBackup(player);
         }
     }
 

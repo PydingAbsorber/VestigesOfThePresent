@@ -30,3 +30,11 @@ type="required"
 versionRange="[15.0.0,16)"
 ordering="AFTER"
 side="BOTH"
+
+# Zones of NoGrief protect from vestiges
+[[dependencies.${mod_id}]]
+modId="ng"
+type="optional"
+versionRange="[1.2.0,)"
+ordering="NONE"
+side="BOTH"

@@ -25,4 +25,10 @@ public interface LivingEntityVzlom {
     @Invoker("dropAllDeathLoot")
     void invokeDropAllDeathLoot(ServerLevel p_level, DamageSource p_21192_);
 
+    @Invoker("tickDeath")
+    void invokeTickDeath();
+    @Accessor("lastDamageSource")
+    void setLastDamageSource(DamageSource source);
+    @Accessor("lastDamageStamp")
+    void setLastDamageStamp(long stamp);
 }

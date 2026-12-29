@@ -105,36 +105,32 @@ public class GradientUtil {
         return result;
     }
 
-    public static int[] SUPPORTER_NICK = {};
-
-    public static int[] SUPPORTER_CHAT = {};
+    private static final int[] DEFAULT_COLORS = {255, 255, 255};
 
     public static int[] getSupporterNick(Player player){
-        if (SUPPORTER_NICK == null || SUPPORTER_NICK.length == 0) {
-            int[] color = VPUtil.getCap(player).getColorNick();
-            if (color == null || color.length == 0) {
-                SUPPORTER_NICK = new int[]{255, 255, 255};
-            } else {
-                SUPPORTER_NICK = color;
-            }
-        }
-        return SUPPORTER_NICK;
+        if (player == null) return DEFAULT_COLORS;
+        // the colours of other players come to the client with syncNick
+        int[] color = player.level() != null && player.level().isClientSide() ? player.getPersistentData().getIntArray("VPNickColors").orElse(new int[0]) : null;
+        if (color == null || color.length == 0) color = VPUtil.getCap(player).getColorNick();
+        return color == null || color.length == 0 ? DEFAULT_COLORS : color;
     }
 
     public static int[] getSupporterChat(Player player) {
-        if (SUPPORTER_CHAT == null || SUPPORTER_CHAT.length == 0) {
-            int[] color = VPUtil.getCap(player).getColorNick();
-            if (color == null || color.length == 0) {
-                SUPPORTER_CHAT = new int[]{255, 255, 255};
-            } else {
-                SUPPORTER_CHAT = color;
-            }
-        }
-        return SUPPORTER_CHAT;
+        if (player == null) return DEFAULT_COLORS;
+        int[] color = VPUtil.getCap(player).getColorChat();
+        return color == null || color.length == 0 ? getSupporterNick(player) : color;
+    }
+
+    /** Sends the nick colours of the player to one who sees them. */
+    public static void syncNick(Player player, net.minecraft.server.level.ServerPlayer viewer) {
+        int[] color = VPUtil.getCap(player).getColorNick();
+        if (color == null || color.length == 0) return;
+        var tag = new net.minecraft.nbt.CompoundTag();
+        tag.putIntArray("VPNickColors", color);
+        com.pyding.vp.network.PacketHandler.sendToClient(new com.pyding.vp.network.packets.SendEntityNbtToClient(tag, player.getId()), viewer);
     }
 
     public static void setSupporterChat(int[] supporterChat, Player player) {
-        SUPPORTER_CHAT = supporterChat;
         if(player == null)
             return;
         VPUtil.getCap(player).setColorChat(supporterChat);
@@ -142,11 +138,13 @@ public class GradientUtil {
     }
 
     public static void setSupporterNick(int[] supporterNick, Player player) {
-        SUPPORTER_NICK = supporterNick;
         if(player == null)
             return;
         VPUtil.getCap(player).setColorNick(supporterNick);
         VPUtil.getCap(player).sync(player);
+        if(player.level() instanceof net.minecraft.server.level.ServerLevel level)
+            for(net.minecraft.server.level.ServerPlayer viewer : level.players())
+                syncNick(player, viewer);
     }
 
     public static int setGradient(CommandContext<CommandSourceStack> ctx, int steps, int id) {
