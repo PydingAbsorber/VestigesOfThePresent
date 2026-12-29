@@ -11,5 +11,6 @@ import javax.annotation.Nullable;
 @Mixin(Mob.class)
 public interface MobEntityVzlom {
     @Accessor("target")
-    public void setTarget(LivingEntity livingEntity);
+    // Not setTarget: that name would replace the method of the game.
+    public void vpSetTarget(LivingEntity livingEntity);
 }

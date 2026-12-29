@@ -34,7 +34,7 @@ public class Anemoculus extends Vestige{
             VPUtil.spawnParticles(player, ParticleTypes.CLOUD,8,25,0,0.5,0,3,false);
             for (LivingEntity entity : VPUtil.getAbilityEntities(player,8,true,2,stack)) {
                 if(!VPUtil.isProtectedFromHit(player,entity)) {
-                    VPUtil.liftEntity(entity, VPUtil.commonPower);
+                    VPUtil.liftEntity(entity, VPUtil.commonPower, 5 * 20);
                     dudes++;
                 }
             }
@@ -49,6 +49,12 @@ public class Anemoculus extends Vestige{
                     VPUtil.suckEntity(entity, player, 2, true);
                     dudes++;
                 }
+            }
+            double range = 16 * VPUtil.abilityAreaMultiplier(player, 2, stack);
+            for(Object item: VPUtil.getEntitiesAroundOfType(net.minecraft.world.entity.item.ItemEntity.class,player,range,range,range,false)){
+                net.minecraft.world.entity.item.ItemEntity itemEntity = (net.minecraft.world.entity.item.ItemEntity) item;
+                VPUtil.suckEntity(itemEntity, player, 2, true);
+                itemEntity.hurtMarked = true;
             }
             VPUtil.spawnParticles(player, ParticleTypes.CLOUD,8,1,0,0.5,0,3,false);
         }

@@ -10,8 +10,8 @@ public class ClientConfig {
     public static final ForgeConfigSpec.DoubleValue guiScaleGuide = BUILDER.comment("Gui scale").defineInRange("guiScaleGuide", 1, 0.01, 10);
     public static final ForgeConfigSpec.DoubleValue guiScaleVortex = BUILDER.comment("Gui scale").defineInRange("guiScaleVortex", 1, 0.01, 10);
     public static final ForgeConfigSpec.DoubleValue guiScaleChallenge = BUILDER.comment("Gui scale").defineInRange("guiScaleChallenge", 1, 0.01, 10);
-    public static final ForgeConfigSpec.DoubleValue guiScaleLeaderboard = BUILDER.comment("Gui scale").defineInRange("guiScaleVestige", 1, 0.01, 10);
-    public static final ForgeConfigSpec.DoubleValue guiScaleVestige = BUILDER.comment("Gui scale").defineInRange("guiScaleLeaderboard", 1, 0.01, 10);
+    public static final ForgeConfigSpec.DoubleValue guiScaleLeaderboard = BUILDER.comment("Gui scale").defineInRange("guiScaleLeaderboard", 1, 0.01, 10);
+    public static final ForgeConfigSpec.DoubleValue guiScaleVestige = BUILDER.comment("Gui scale").defineInRange("guiScaleVestige", 1, 0.01, 10);
     public static final ForgeConfigSpec.BooleanValue renderSoulIntegrity = BUILDER.comment("Should Soul Integrity be rendered?").define("renderSoulIntegrity", true);
     public static final ForgeConfigSpec.DoubleValue guiScaleWelcome = BUILDER.comment("Gui scale").defineInRange("guiScaleWelcome", 1.4, 0.01, 10);
 

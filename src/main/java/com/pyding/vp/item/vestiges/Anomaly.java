@@ -69,14 +69,16 @@ public class Anomaly extends Vestige{
             Random random = new Random();
             if(isStellar(stack) && (random.nextDouble() < VPUtil.scalePower(ConfigHandler.anomalyPlayerTeleportChance.get(),10,player))){
                 int counter = 0;
-                for(ServerPlayer victim: serverPlayer.getCommandSenderWorld().getServer().getPlayerList().getPlayers()){
+                List<ServerPlayer> players = new ArrayList<>(serverPlayer.getCommandSenderWorld().getServer().getPlayerList().getPlayers());
+                java.util.Collections.shuffle(players);
+                for(ServerPlayer victim: players){
                     if(victim != serverPlayer){
                         counter++;
                         serverPlayer.teleportTo((ServerLevel) victim.getCommandSenderWorld(),victim.getX(),victim.getY(),victim.getZ(),0,0);
                         break;
                     }
                 }
-                if(counter <= 1)
+                if(counter == 0)
                     player.sendSystemMessage(Component.literal("There are no other players!"));
                 VPUtil.play(player, SoundRegistry.TELEPORT2.get());
             }
@@ -98,21 +100,21 @@ public class Anomaly extends Vestige{
                 double borderZ;
                 if(ConfigHandler.anomalyBorder.get() == 0){
                     borderX = level.getWorldBorder().getMaxX();
-                    borderZ = random.nextInt((int) level.getWorldBorder().getMaxZ());
+                    borderZ = level.getWorldBorder().getMaxZ();
                 } else {
                     borderX = ConfigHandler.anomalyBorder.get();
                     borderZ = borderX;
                 }
                 if (random.nextDouble() < 0.5) {
-                    x = random.nextInt((int) borderX);
+                    x = random.nextInt(Math.max(1, (int) borderX));
                 } else {
-                    x = random.nextInt((int) borderX);
+                    x = random.nextInt(Math.max(1, (int) borderX));
                     x *= -1;
                 }
                 if (random.nextDouble() < 0.5) {
-                    z = borderZ;
+                    z = random.nextInt(Math.max(1, (int) borderZ));
                 } else {
-                    z = random.nextInt((int) borderZ);
+                    z = random.nextInt(Math.max(1, (int) borderZ));
                     z *= -1;
                 }
                 double y = random.nextInt(220);

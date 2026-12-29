@@ -1,9 +1,11 @@
 package com.pyding.vp.util;
 
+import com.pyding.vp.util.ForgeCompat;
 import com.google.common.collect.HashMultimap;
 import com.google.common.collect.Lists;
 import com.google.common.collect.Multimap;
 import com.pyding.vp.VestigesOfThePresent;
+import com.pyding.vp.compat.NoGriefCompat;
 import com.pyding.vp.capability.VestigeCap;
 import com.pyding.vp.capability.VestigeCapProvider;
 import com.pyding.vp.client.*;
@@ -201,18 +203,17 @@ public class VPUtil {
                 percentBonus += 400;
             percentBonus += player.getPersistentData().getFloat("VPTrigonBonus");
             ItemStack anomaly = getVestigeStack(Anomaly.class, player);
-            if (anomaly != null) percentBonus += VPUtil.getNbtI(anomaly, "VPTeleports") * 20;
+            if (anomaly != null) percentBonus += scalePower(VPUtil.getNbtI(anomaly, "VPTeleports")*20f,10,player);
         }
         else if(type == 3) {
             if(set == 4)
                 percentBonus += 200;
-            percentBonus += player.getPersistentData().getInt("VPGravity") * 20;
+            percentBonus += scalePower(player.getPersistentData().getInt("VPGravity") * 20f,3,player);
         }
         if(hasLyra(player,4))
-            percentBonus += 50;
+            percentBonus += 50*lyraPower(player);
         if(hasVestige(ModItems.CATALYST.get(),player)){
-            for(MobEffectInstance effect: getEffectsHas(player,true))
-                percentBonus += 10;
+            percentBonus += scalePower(getEffectsHas(player,true).size()*10f,17,player);
         }
         if(hasVestige(ModItems.NIGHTMARE_DEVOURER.get(),player))
             percentBonus += player.getPersistentData().getInt("VPNDevour");
@@ -225,6 +226,13 @@ public class VPUtil {
             return player.getCapability(VestigeCapProvider.playerCap).map(cap -> cap.getBookCurse() > now).orElseGet(() -> entity.getPersistentData().getLong("VPBookCurse") > now);
         }
         return entity.getPersistentData().getLong("VPBookCurse") > now;
+    }
+
+    /** With PvP or friendly fire off the game rejects damage a player deals to themself, so such damage has no attacker. */
+    private static DamageSource damageSourceFor(LivingEntity entity, Player player, DamageSource source){
+        if(entity == player && !player.canHarmPlayer(player))
+            return new DamageSource(source.typeHolder());
+        return new DamageSource(source.typeHolder(),player);
     }
 
     public static void dealDamage(LivingEntity entity,Player player, DamageSource source, float percent, int type){
@@ -250,8 +258,8 @@ public class VPUtil {
             VPUtil.modifySoulIntegrity(player,player, (VPUtil.scalePower(soulDamage,15,player)*-1));
             player.getPersistentData().putInt("VPDevourerHits", player.getPersistentData().getInt("VPDevourerHits") - 1);
         }
-        DamageSource damageSource = new DamageSource(source.typeHolder(),player);
-        player.getPersistentData().putBoolean("VPAttacked",true);
+        DamageSource damageSource = damageSourceFor(entity,player,source);
+        player.getPersistentData().putBoolean("VPAttacked",damageSource.getEntity() == player);
         entity.hurt(damageSource,getAttack(player,hasDurability)*((percent+damagePercentBonus(player,type))/100));
     }
 
@@ -282,8 +290,8 @@ public class VPUtil {
         float curseMultiplier = getCurseMultiplier(player,4);
         if(curseMultiplier > 0)
             damage *= curseMultiplier;
-        DamageSource damageSource = new DamageSource(source.typeHolder(),player);
-        player.getPersistentData().putBoolean("VPAttacked",true);
+        DamageSource damageSource = damageSourceFor(entity,player,source);
+        player.getPersistentData().putBoolean("VPAttacked",damageSource.getEntity() == player);
         entity.hurt(damageSource,damage*(1 + damagePercentBonus(player,type)/100));
     }
 
@@ -339,7 +347,8 @@ public class VPUtil {
             return false;
         List<SlotResult> result = new ArrayList<>();
         CuriosApi.getCuriosInventory(player).resolve().ifPresent(handler -> {
-            result.addAll(handler.findCurios(item));
+            // Not findCurios(Item): Curios caches it for the tick, so a vestige that was just taken off would still be found
+            result.addAll(handler.findCurios(stack -> stack != null && !stack.isEmpty() && stack.getItem() == item));
         });
         for(SlotResult stack: result){
             if(stack.stack().getItem() instanceof Vestige vestige && vestige.isStellar(stack.stack()))
@@ -467,7 +476,7 @@ public class VPUtil {
         if(entity.getPersistentData().getLong("VPBallDebuff") > System.currentTimeMillis())
             shieldBonus -= ConfigHandler.ballDebuff.get();
         if(hasLyra(entity,6))
-            shieldBonus += 70;
+            shieldBonus += 70*lyraPower(entity);
         return shieldBonus;
     }
 
@@ -654,6 +663,7 @@ public class VPUtil {
         HashSet<String> biomeList = new HashSet<>(Arrays.asList(filterString(list).split(",")));
         HashSet<String> allList = new HashSet<>();
         for(ResourceLocation location: getBiomes()){
+            if(VanillaChallenges.enabled(player) && !VanillaChallenges.isVanillaBiome(location)) continue;
             allList.add(location.getPath().trim());
         }
         allList.removeAll(biomeList);
@@ -689,11 +699,11 @@ public class VPUtil {
         return foodItems;
     }
 
-    public static HashSet<String> getFoodLeft(String list){
+    public static HashSet<String> getFoodLeft(String list, Player player){
         HashSet<String> foodList = new HashSet<>(Arrays.asList(filterString(list).split(",")));
         HashSet<String> allList = new HashSet<>(getEdibleItems());
         allList.removeAll(foodList);
-        return allList;
+        return VanillaChallenges.filter(6, allList, player);
     }
 
     public static HashSet<String> getTools(){
@@ -721,11 +731,11 @@ public class VPUtil {
         return templates;
     }
 
-    public static HashSet<String> getTemplatesLeft(String list){
+    public static HashSet<String> getTemplatesLeft(String list, Player player){
         HashSet<String> have = new HashSet<>(Arrays.asList(filterString(list).split(",")));
         HashSet<String> allList = new HashSet<>(getTemplates());
         allList.removeAll(have);
-        return allList;
+        return VanillaChallenges.filter(21, allList, player);
     }
 
     public static HashSet<String> musicDisks = new HashSet<>();
@@ -740,11 +750,11 @@ public class VPUtil {
         return musicDisks;
     }
 
-    public static HashSet<String> getMusicDisksLeft(String list){
+    public static HashSet<String> getMusicDisksLeft(String list, Player player){
         HashSet<String> have = new HashSet<>(Arrays.asList(filterString(list).split(",")));
         HashSet<String> allList = new HashSet<>(getMusicDisks());
         allList.removeAll(have);
-        return allList;
+        return VanillaChallenges.filter(22, allList, player);
     }
 
 
@@ -870,11 +880,11 @@ public class VPUtil {
         return size;
     }
 
-    public static HashSet<String> getSeaLeft(String list){
+    public static HashSet<String> getSeaLeft(String list, Player player){
         HashSet<String> have = new HashSet<>(Arrays.asList(filterString(list).split(",")));
         HashSet<String> allList = new HashSet<>(getSeaList());
         allList.removeAll(have);
-        return allList;
+        return VanillaChallenges.filter(24, allList, player);
     }
 
     public static List<EntityType<?>> monsterList = new ArrayList<>();
@@ -954,6 +964,7 @@ public class VPUtil {
         for(EntityType<?> type: monsterList){
             allList.add(type.toString().trim());
         }
+        VanillaChallenges.filter(2, allList, player);
         allList.removeAll(mobsList);
         player.getPersistentData().putString("VPMonsterClient", filterString(allList.toString()));
         return allList;
@@ -968,6 +979,7 @@ public class VPUtil {
         for(EntityType<?> type: bossList){
             allList.add(type.toString());
         }
+        VanillaChallenges.filter(15, allList, player);
         allList.removeAll(mobsList);
         player.getPersistentData().putString("VPBossClient", filterString(allList.toString()));
         return allList;
@@ -980,9 +992,10 @@ public class VPUtil {
     public static List<String> getMobsLeft(String list, Player player){
         List<String> mobsList = new ArrayList<>(Arrays.asList(filterString(list).split(",")));
         List<String> allList = new ArrayList<>();
-        for(EntityType<?> type: getEntitiesListOfType(MobCategory.CREATURE)){
+        for(EntityType<?> type: TameChallenge.getTypes()){
             allList.add(type.toString());
         }
+        VanillaChallenges.filter(20, allList, player);
         allList.removeAll(mobsList);
         player.getPersistentData().putString("VPMobsClient", filterString(allList.toString()));
         return allList;
@@ -1016,14 +1029,14 @@ public class VPUtil {
         return flowers;
     }
 
-    public static List<String> getFlowersLeft(String list){
+    public static List<String> getFlowersLeft(String list, Player player){
         List<String> flowerList = new ArrayList<>(Arrays.asList(filterString(list).split(",")));
         List<String> allList = new ArrayList<>();
         for(String name: getFlowers()){
             allList.add(name);
         }
         allList.removeAll(flowerList);
-        return allList;
+        return VanillaChallenges.filter(16, allList, player);
     }
 
     public static String formatMilliseconds(long milliseconds) {
@@ -1181,6 +1194,8 @@ public class VPUtil {
         List<EntityType<?>> monsters = getEntitiesListOfType(MobCategory.MONSTER);
         if (creatures != null) allEntities.addAll(creatures);
         if (monsters != null) allEntities.addAll(monsters);
+        if (ServerConfig.vanillaChallenges.get())
+            allEntities.removeIf(type -> !VanillaChallenges.isVanilla(14, type.getDescriptionId()));
         if (allEntities.isEmpty()) {
             return EntityType.PIG;
         }
@@ -1273,12 +1288,12 @@ public class VPUtil {
 
             stack = dealer.getOffhandItem();
             if(stack.isDamageableItem()){
-                int damage = stack2.getDamageValue();
+                int damage = stack.getDamageValue();
                 if(damage < totalDamage) {
-                    stack2.setDamageValue(0);
+                    stack.setDamageValue(0);
                     totalDamage -= damage;
                 } else {
-                    stack2.setDamageValue(damage-totalDamage);
+                    stack.setDamageValue(damage-totalDamage);
                     totalDamage = 0;
                 }
             }
@@ -1291,12 +1306,16 @@ public class VPUtil {
     public static double commonPower = 3;
 
     public static void liftEntity(LivingEntity entity,double power) {
+        liftEntity(entity, power, 7 * 20);
+    }
+
+    public static void liftEntity(LivingEntity entity,double power,int slowFallingTicks) {
         Random random = new Random();
         Vec3 motion = new Vec3(0, power, 0);
         if(entity instanceof ServerPlayer player){
             PacketHandler.sendToClient(new PlayerFlyPacket(1),player);
         } else entity.lerpMotion(motion.x, motion.y, motion.z);
-        entity.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, 7 * 20));
+        entity.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, slowFallingTicks));
         if(random.nextDouble() < 0.5)
             play(entity,SoundRegistry.WIND1.get());
         else play(entity,SoundRegistry.WIND2.get());
@@ -1546,7 +1565,7 @@ public class VPUtil {
                 -entity.getPersistentData().getFloat("VPIgnis")
                 -poison);
         if(entity.getPersistentData().getLong("VPLyra3") > System.currentTimeMillis())
-            healBonus += 90;
+            healBonus += 90*lyraPower(entity);
         return healBonus;
     }
 
@@ -1947,6 +1966,8 @@ public class VPUtil {
         }
         if(attacker == target)
             return false;
+        if(!NoGriefCompat.canHurt(target, attacker))
+            return true;
         if(target instanceof Player player && player.isCreative()) {
             return true;
         }
@@ -2256,8 +2277,8 @@ public class VPUtil {
             if(!entity.getCommandSenderWorld().isClientSide)
                 PacketHandler.sendToAllAround(new SendEntityNbtToClient(entity.getPersistentData(),entity.getId()),entity);
         }
-        if(stealer.getPersistentData().getFloat("VPOverShieldMax") < shield) {
-            stealer.getPersistentData().putFloat("VPOverShieldMax", shield);
+        if(stealer.getPersistentData().getFloat("VPOverShieldMax") < overShield) {
+            stealer.getPersistentData().putFloat("VPOverShieldMax", overShield);
         }
     }
 
@@ -2285,18 +2306,40 @@ public class VPUtil {
         }
     }
 
+    private static HashSet<MobEffect> countedEffects = new HashSet<>();
+    private static String countedEffectsBlacklist;
+
+    /** Effects of the Infested Catalyst challenge, without the blacklisted ones. */
     public static HashSet<MobEffect> getEffects(){
-        return effects;
+        String blacklist = ConfigHandler.effectBlacklist.get();
+        if(!blacklist.equals(countedEffectsBlacklist)){
+            HashSet<MobEffect> counted = new HashSet<>();
+            for(MobEffect effect: effects){
+                boolean blocked = false;
+                for(String name: blacklist.split(","))
+                    if(!name.isBlank() && effect.getDescriptionId().contains(name.trim())) blocked = true;
+                if(!blocked) counted.add(effect);
+            }
+            countedEffects = counted;
+            countedEffectsBlacklist = blacklist;
+        }
+        return countedEffects;
     }
 
-    public static List<String> getEffectsLeft(String list){
+    public static boolean isEffectCounted(String id){
+        for(MobEffect effect: getEffects())
+            if(effect.getDescriptionId().equals(id)) return true;
+        return false;
+    }
+
+    public static List<String> getEffectsLeft(String list, Player player){
         List<String> effectList = new ArrayList<>(Arrays.asList(filterString(list).split(",")));
         List<String> allList = new ArrayList<>();
-        for(MobEffect effect: effects){
+        for(MobEffect effect: getEffects()){
             allList.add(effect.getDescriptionId());
         }
         allList.removeAll(effectList);
-        return allList;
+        return VanillaChallenges.filter(17, allList, player);
     }
 
     public static List<String> getDamageKinds(){
@@ -2340,11 +2383,11 @@ public class VPUtil {
         return damageSourceNames;
     }
 
-    public static List<String> getDamageKindsLeft(String list){
+    public static List<String> getDamageKindsLeft(String list, Player player){
         List<String> damageList = new ArrayList<>(Arrays.asList(filterString(list).split(",")));
         List<String> allList = new ArrayList<>(getDamageKinds());
         allList.removeAll(damageList);
-        return allList;
+        return VanillaChallenges.filter(11, allList, player);
     }
 
     public static List<String> getRareItemsLeft(String list,Player player){
@@ -2353,6 +2396,7 @@ public class VPUtil {
         for(Item item: hashRares){
             allList.add(item.getDescriptionId());
         }
+        VanillaChallenges.filter(13, allList, player);
         allList.removeAll(rareList);
         player.getPersistentData().putString("VPRaresClient", filterString(allList.toString()));
         return allList;
@@ -2384,6 +2428,7 @@ public class VPUtil {
         for(String item: getOres()){
             allList.add(item);
         }
+        VanillaChallenges.filter(26, allList, player);
         allList.removeAll(oreList);
         player.getPersistentData().putString("VPOresClient", filterString(allList.toString()));
         return allList;
@@ -2461,14 +2506,14 @@ public class VPUtil {
             double targetZ = originalZ + (random.nextDouble() - 0.5) * 2.0 * radius;
 
             if (isSafeLocation(world, targetX, targetY, targetZ)) {
-                return new BlockPos( (int) targetX, (int) targetY, (int) targetZ);
+                return BlockPos.containing(targetX, targetY, targetZ);
             }
         }
         return null;
     }
 
     private static boolean isSafeLocation(Level world, double x, double y, double z) {
-        BlockPos blockPos = new BlockPos((int) x,(int) y,(int) z);
+        BlockPos blockPos = BlockPos.containing(x, y, z);
         return world.isEmptyBlock(blockPos)
                 && world.isEmptyBlock(blockPos.above())
                 && !world.isEmptyBlock(blockPos.below());
@@ -2482,15 +2527,15 @@ public class VPUtil {
         float health = damage*(1+damagePercentBonus(player,type)/100);
         if (FreezeMechanics.getFrozenItemCount(entity) > 0 && FreezeMechanics.hasSnowflake(player)) health *= 1.5F;
         float overShields = getOverShield(entity);
-        if(type != 5 && entity instanceof Player && hasStellarVestige(ModItems.ARMOR.get(),player)){
-            ItemStack stack = getVestigeStack(Armor.class,player);
+        if(type != 5 && entity instanceof Player victim && hasStellarVestige(ModItems.ARMOR.get(),victim)){
+            ItemStack stack = getVestigeStack(Armor.class,victim);
             if(stack.getItem() instanceof Armor armor && armor.isUltimateActive(stack))
-                dealParagonDamage(player,entity,scalePower(damage*(3f+Armor.getPain(stack)/10),11,player),5,true);
+                dealParagonDamage(player,entity,scalePower(damage*(3f+Armor.getPain(stack)/10),11,victim),5,true);
         }
         if(entity.getPersistentData().getLong("VPBubble") > System.currentTimeMillis()) {
             VPUtil.play(player, SoundRegistry.BUBBLE1.get());
             entity.getPersistentData().putLong("VPBubble", 0);
-            VPUtil.dealDamage(entity, player, player.damageSources().drown(), 1000, 3);
+            VPUtil.dealDamage(entity, player, player.damageSources().drown(), scalePower(1000f,24,player), 3);
             VPUtil.addRadiance(Whirlpool.class,VPUtil.getRadianceUltimate(),player);
             entity.getPersistentData().putLong("VPWet", System.currentTimeMillis() + 20000);
             overShields /= 2;
@@ -2499,7 +2544,7 @@ public class VPUtil {
             if(hasStellarVestige(ModItems.WHIRLPOOL.get(),player)){
                 ItemStack stack = getVestigeStack(Whirlpool.class,player);
                 if(stack.getItem() instanceof Vestige vestige && (vestige.ultimateMaxTime(stack)-vestige.ultimateDurationBase(stack)) > 0)
-                    time *= (vestige.ultimateMaxTime(stack)-vestige.ultimateDurationBase(stack));
+                    time += vestige.ultimateMaxTime(stack)-vestige.ultimateDurationBase(stack);
             }
             entity.getPersistentData().putLong("VPWhirlParagon",System.currentTimeMillis()+time);
         }
@@ -2535,9 +2580,9 @@ public class VPUtil {
                 entity.hurt(player.damageSources().generic(),0);
             if(entity instanceof Player deb && hasVestige(ModItems.RUNE.get(), deb) && (VPUtil.getShield(deb) <= 0 || VPUtil.getOverShield(deb) <= 0)){
                 if(VPUtil.getShield(deb) <= 0)
-                    VPUtil.addShield(deb,health*0.5f,false);
+                    VPUtil.addShield(deb,scalePower(health*0.5f,21,deb),false);
                 if(VPUtil.getOverShield(deb) <= 0)
-                    VPUtil.addOverShield(deb,health*0.5f,true);
+                    VPUtil.addOverShield(deb,scalePower(health*0.5f,21,deb),true);
             }
         } else {
             if(hasVestige(ModItems.TRIGON.get(),player))
@@ -2579,9 +2624,9 @@ public class VPUtil {
             if (health > 0) FreezeMechanics.recordHit(entity, player);
             if(entity instanceof Player deb && hasVestige(ModItems.RUNE.get(), deb) && (VPUtil.getShield(deb) <= 0 || VPUtil.getOverShield(deb) <= 0)){
                 if(VPUtil.getShield(deb) <= 0)
-                    VPUtil.addShield(deb,health*0.5f,false);
+                    VPUtil.addShield(deb,scalePower(health*0.5f,21,deb),false);
                 if(VPUtil.getOverShield(deb) <= 0)
-                    VPUtil.addOverShield(deb,health*0.5f,true);
+                    VPUtil.addOverShield(deb,scalePower(health*0.5f,21,deb),true);
             }
         } else {
             deadInside(entity);
@@ -2659,6 +2704,10 @@ public class VPUtil {
 
     public static void vestigeNullify(Player player){
         Archlinx.removeModifiers(player);
+        if (!hasVestige(ModItems.BALL.get(), player))
+            Ball.updateSpeed(player, 0);
+        if (!hasVestige(ModItems.EARS.get(), player))
+            CatEars.forget(player);
         player.getPersistentData().putBoolean("VPMarkUlt",false);
         player.getPersistentData().putFloat("VPShield", 0);
         player.getPersistentData().putFloat("VPOverShield", 0);
@@ -2670,12 +2719,21 @@ public class VPUtil {
         mark.put(Attributes.ATTACK_SPEED, com.pyding.vp.util.ForgeCompat.modifier(new ResourceLocation(VestigesOfThePresent.MODID,"vp.speed_modifier_mark") , 2, AttributeModifier.Operation.MULTIPLY_BASE));
         mark.put(Attributes.MOVEMENT_SPEED, com.pyding.vp.util.ForgeCompat.modifier(new ResourceLocation(VestigesOfThePresent.MODID,"vp.speed_modifier_mark") , 2, AttributeModifier.Operation.MULTIPLY_BASE));
         player.getAttributes().removeAttributeModifiers(mark);
+        if (!Mark.isUltimateWorn(player)) {
+            Mark.removeOverdrive(player);
+            player.getPersistentData().putFloat("VPDamageReduced", 0);
+            player.getPersistentData().putFloat("VPHealReduced", 0);
+        }
+        if (!hasVestige(ModItems.PEARL.get(), player))
+            player.getPersistentData().putFloat("VPDepth", 0);
         Multimap<Attribute, AttributeModifier> mask = HashMultimap.create();
         mask.put(Attributes.ATTACK_DAMAGE, com.pyding.vp.util.ForgeCompat.modifier(new ResourceLocation(VestigesOfThePresent.MODID,"vp.attack_speed_modifier") , 0, AttributeModifier.Operation.MULTIPLY_TOTAL));
         mask.put(Attributes.MOVEMENT_SPEED, com.pyding.vp.util.ForgeCompat.modifier(new ResourceLocation(VestigesOfThePresent.MODID,"vp.speed_modifier") , 0, AttributeModifier.Operation.MULTIPLY_BASE));
         player.getAttributes().removeAttributeModifiers(mask);
         Multimap<Attribute, AttributeModifier> midas = HashMultimap.create();
         midas.put(Attributes.LUCK, com.pyding.vp.util.ForgeCompat.modifier(new ResourceLocation(VestigesOfThePresent.MODID,"vp.luck") , 0, AttributeModifier.Operation.ADDITION));
+        if (!hasVestige(ModItems.MIDAS.get(), player))
+            player.getAttributes().removeAttributeModifiers(midas);
         player.getPersistentData().putInt("VPPrism", 0);
         player.getAttributes().removeAttributeModifiers(VPUtil.createAttributeMap(Attributes.MAX_HEALTH, 0, AttributeModifier.Operation.ADDITION,"vp.soulblighter_hp_boost"));
         player.getPersistentData().putBoolean("VPSweetUlt",false); 
@@ -2695,10 +2753,7 @@ public class VPUtil {
         VPUtil.removeAttributeModifier(player,Attributes.ARMOR,"vp.rune");
         VPUtil.removeAttributeModifier(player,Attributes.ARMOR_TOUGHNESS,"vp.rune2");
         player.getPersistentData().putInt("VPNDevour",0);
-        player.getAttributes().removeAttributeModifiers(CatEars.createAttributeMap());
         Archlinx.removeModifiers(player);
-        player.getPersistentData().putBoolean("VPEarsSpecial",false);
-        player.getPersistentData().putBoolean("VPEarsUlt",false);
         sync(player);
         if (player.isCreative()) {
             return;
@@ -2712,6 +2767,11 @@ public class VPUtil {
 
     private static final Map<ServerPlayer, CompoundTag> LAST_PLAYER_SYNC = new WeakHashMap<>();
     private static final Map<ServerPlayer, CompoundTag> LAST_FULL_PLAYER_SYNC = new WeakHashMap<>();
+
+    public static void forgetSync(ServerPlayer player) {
+        LAST_PLAYER_SYNC.remove(player);
+        LAST_FULL_PLAYER_SYNC.remove(player);
+    }
 
     public static void syncIfChanged(ServerPlayer player) {
         CompoundTag snapshot = playerSyncTag(player, false);
@@ -2819,6 +2879,20 @@ public class VPUtil {
             }
         }
 
+        return count;
+    }
+
+    /** Curses for the Forbidden Knowledge challenge: in the vanilla mode curses of other mods don't count. */
+    public static int getChallengeCurses(Player player) {
+        if (!VanillaChallenges.enabled(player)) return getCurseAmount(player);
+        int count = 0;
+        for (ItemStack stack : getFullEquipment(player)) {
+            if (stack == null) continue;
+            for (var entry : EnchantmentHelper.getEnchantments(stack).entrySet()) {
+                var key = BuiltInRegistries.ENCHANTMENT.getKey(entry.getKey());
+                if (entry.getKey().isCurse() && entry.getValue() > 0 && key != null && key.getNamespace().equals("minecraft")) count++;
+            }
+        }
         return count;
     }
 
@@ -2935,6 +3009,12 @@ public class VPUtil {
         entity.getPersistentData().putFloat("VPDPSAbsorb",buffer-damage);
         entity.getPersistentData().putInt("VPDealType",0);
         return damage*(1+type*2);
+    }
+
+    /** Power of the bard whose song the entity carries; songs without a stored power work at full strength. */
+    public static float lyraPower(LivingEntity entity){
+        float power = entity.getPersistentData().getFloat("VPLyraPower");
+        return power > 0 ? power : 1;
     }
 
     public static boolean hasLyra(LivingEntity entity, int number){
@@ -3146,6 +3226,22 @@ public class VPUtil {
         return zaebali.get(type);
     }
 
+    /** The max health without the limit of the attribute (1024 by default). */
+    public static float uncappedMaxHealth(LivingEntity entity){
+        var health = entity.getAttribute(Attributes.MAX_HEALTH);
+        if (health == null) return 0;
+        double base = health.getBaseValue(), multiplier = 1, total = 1;
+        for (AttributeModifier modifier : health.getModifiers()) {
+            double amount = modifier.getAmount();
+            switch (modifier.getOperation().ordinal()) {
+                case 0 -> base += amount;
+                case 1 -> multiplier += amount;
+                default -> total *= 1 + amount;
+            }
+        }
+        return (float) Math.min(Float.MAX_VALUE, base * multiplier * total);
+    }
+
     public static void spawnBoss(LivingEntity entity){
         entity.getAttributes().addTransientAttributeModifiers(VPUtil.createAttributeMap(Attributes.MAX_HEALTH,(float)(ServerConfig.bossHP.get()+0), AttributeModifier.Operation.MULTIPLY_TOTAL,"vp.boss_health"));
         entity.getAttributes().addTransientAttributeModifiers(VPUtil.createAttributeMap(Attributes.ATTACK_DAMAGE,(float)(ServerConfig.bossAttack.get()+0), AttributeModifier.Operation.MULTIPLY_TOTAL,"vp.boss_damage"));
@@ -3232,7 +3328,8 @@ public class VPUtil {
             player.getAttributes().addTransientAttributeModifiers(createAttributeMap(Attributes.MAX_HEALTH,-player.getMaxHealth()*(stack/100f), AttributeModifier.Operation.ADDITION,"vp.ignis_hp"));
             player.getAttributes().addTransientAttributeModifiers(createAttributeMap(Attributes.ARMOR,-player.getArmorValue()*(stack/100f), AttributeModifier.Operation.ADDITION,"vp.ignis_armor"));
             player.getPersistentData().putLong("VPIgnisTime",System.currentTimeMillis()+60000);
-            player.setHealth(player.getMaxHealth());
+            if(player.getHealth() > player.getMaxHealth())
+                player.setHealth(player.getMaxHealth());
         }
         if(type == 2){
             player.addEffect(new MobEffectInstance(MobEffects.POISON,255,255));
@@ -3393,7 +3490,7 @@ public class VPUtil {
                 if(livingEntity instanceof Player player && player.getPersistentData().getBoolean("VPAttacked")) {
                     player.getPersistentData().putBoolean("VPAttacked", false);
                     player.invulnerableTime = 0;
-                    player.hurt(randomizeDamageType(player),random.nextInt());
+                    player.hurt(randomizeDamageType(player),random.nextInt(Integer.MAX_VALUE));
                     entity.getPersistentData().putLong("VPDef",System.currentTimeMillis()+10000);
                 }
             }
@@ -3411,8 +3508,8 @@ public class VPUtil {
             double x = 5;
             double y = 5;
             double z = 5;
-            for(Entity element: entity.getCommandSenderWorld().getEntitiesOfClass(LivingEntity.class, new AABB(entity.getX()+x,entity.getY()+y,entity.getZ()+z,entity.getX()-x,entity.getY()-y,entity.getZ()-z))){
-                if(element instanceof Projectile projectile && !(element instanceof BlackHole) && !(element instanceof VortexEntity) && !(element instanceof CloudEntity)){
+            for(Entity element: entity.getCommandSenderWorld().getEntitiesOfClass(Projectile.class, new AABB(entity.getX()+x,entity.getY()+y,entity.getZ()+z,entity.getX()-x,entity.getY()-y,entity.getZ()-z))){
+                if(element instanceof Projectile projectile && projectile.getOwner() != entity && !(element instanceof BlackHole) && !(element instanceof VortexEntity) && !(element instanceof CloudEntity)){
                     projectile.setDeltaMovement(projectile.getDeltaMovement().reverse());
                     projectile.setOwner(entity);
                 }
@@ -3909,6 +4006,7 @@ public class VPUtil {
         if(time == -1){
             entity.getPersistentData().putLong("VPAntiTP", 0);
             if(entity instanceof ServerPlayer serverPlayer){
+                serverPlayer.getCapability(VestigeCapProvider.playerCap).ifPresent(cap -> cap.setAntiTp(0));
                 PacketHandler.sendToClient(new PlayerFlyPacket(11),serverPlayer);
             }
             return;
@@ -4081,9 +4179,9 @@ public class VPUtil {
                     VPUtil.giveStack(new ItemStack(ModItems.BOX.get(),random.nextInt(Math.max(1,max-min))+min),killer);
                     VPUtil.giveStack(new ItemStack(ModItems.BOX_SAPLINGS.get(),random.nextInt(Math.max(1,max-min))+min),killer);
                 }
-                VPUtil.giveStack(new ItemStack(ModItems.NIGHTMARESHARD.get()),player);
-            }
-        }
+                VPUtil.giveStack(new ItemStack(ModItems.NIGHTMARESHARD.get()),killer);
+                            }
+                        }
         player.getCapability(VestigeCapProvider.playerCap).ifPresent(vpCap -> vpCap.addNightmareChallenge(entity.getPersistentData().getInt("VPBossType"),player));
     }
 
@@ -4159,12 +4257,13 @@ public class VPUtil {
             }
             if(hasStellarVestige(ModItems.SOULBLIGHTER.get(),player)){
                 ItemStack stack = getVestigeStack(SoulBlighter.class,player);
-                if(VPUtil.hasNbt(stack, "entityData"))
+                if(stack != null && VPUtil.hasNbt(stack, "entityData"))
                     maxSoul += (int)Math.log10((VPUtil.getNbtF(stack, "VPMaxHealth"))*100);
             }
             maxSoul *= 4;
-            if(hasVestige(ModItems.NIGHTMARE_DEVOURER.get(),player)){
-                maxSoul *= 2;
+            if(hasStellarVestige(ModItems.NIGHTMARE_DEVOURER.get(),player)){
+                boolean soulVestige = hasVestige(ModItems.BOOK.get(),player) || hasVestige(ModItems.DEVOURER.get(),player) || hasVestige(ModItems.SOULBLIGHTER.get(),player);
+                maxSoul = Math.round(maxSoul * (soulVestige ? 1.8F : 1.4F));
             }
         }
         return maxSoul;
@@ -4200,12 +4299,12 @@ public class VPUtil {
                 vestige.setRadiance(radiance - amount, stack);
                 List<ItemStack> list2 = VPUtil.getVestigeList(player);
                 ItemStack stack2 = null;
-                if (list.size() > 1) {
+                if (list2.size() > 1) {
                     if (random.nextDouble() < 0.5)
-                        stack2 = list.get(0);
-                    else stack2 = list.get(1);
-                } else if(!list.isEmpty())
-                    stack2 = list.get(0);
+                        stack2 = list2.get(0);
+                    else stack2 = list2.get(1);
+                } else if(!list2.isEmpty())
+                    stack2 = list2.get(0);
                 if(stack2 != null && stack2.getItem() instanceof Vestige vestige2){
                     vestige2.addRadiance(1,stack2,player);
                 }
@@ -4264,18 +4363,6 @@ public class VPUtil {
 
     public static float getHealDebt(LivingEntity entity){
         return entity.getPersistentData().getFloat("VPHealDebt");
-    }
-
-    public static HashMap<UUID,CompoundTag> temporaryData = new HashMap<>();
-
-    public static void saveNbt(UUID uuid, CompoundTag tag){
-        temporaryData.put(uuid,tag);
-    }
-
-    public static CompoundTag getTemporaryData(UUID uuid){
-        if(temporaryData.containsKey(uuid))
-            return temporaryData.get(uuid);
-        return new CompoundTag();
     }
 
     public static void updatePowerList(Player player) {
@@ -4353,13 +4440,9 @@ public class VPUtil {
         return armorList;
     }
 
-    public static ArmorItem getRandomArmor(EquipmentSlot slot){
-        Random random = new Random();
-        ArmorItem armor = getArmorList().get(random.nextInt(getArmorList().size()-1));
-        while(armor.getEquipmentSlot() != slot){
-            armor = getArmorList().get(random.nextInt(getArmorList().size()-1));
-        }
-        return armor;
+    public static Item getRandomArmor(EquipmentSlot slot){
+        List<ArmorItem> candidates = getArmorList().stream().filter(armor -> armor.getEquipmentSlot() == slot).toList();
+        return candidates.isEmpty() ? net.minecraft.world.item.Items.AIR : candidates.get(new Random().nextInt(candidates.size()));
     }
 
     public static void useOrb(ItemStack stack, ItemStack orb, Player player){
@@ -4564,20 +4647,14 @@ public class VPUtil {
                 Random random = new Random();
                 int lvl = accessory.getLvl(stack);
                 if(new Random().nextDouble() < getChance(0.03,player)){
-                    stack.getOrCreateTag().putInt("VPType",random.nextInt(5)+1);
+                    int typeRoll = random.nextInt(11);
+                    stack.getOrCreateTag().putInt("VPType",typeRoll == 10 ? 6 : typeRoll / 2 + 1);
                 }
                 int type = stack.getOrCreateTag().getInt("VPType");
                 stack.getOrCreateTag().putFloat("VPStat",0);
-                float stat = 0;
-                switch (type) {
-                    case 1 -> stat = (float) (getChance(3*(lvl+1),player)+1*(lvl+1));
-                    case 2 -> stat = (float) (getChance(4*(lvl+1),player)+2*(lvl+1));
-                    case 3 -> stat = (float) (getChance(10*(lvl+1),player)+5*(lvl+1));
-                    case 4 -> stat = (float) (getChance(6*(lvl+1),player)+3*(lvl+1));
-                    case 5 -> stat = (float) (getChance(8*(lvl+1),player)+4*(lvl+1));
-                    default -> {
-                    }
-                }
+                float min = Accessory.getUpgradeMin(type), max = Accessory.getUpgradeMax(type);
+                double roll = type == 6 ? random.nextDouble() : Math.min(1, Math.max(0, getChance(random.nextDouble(), player)));
+                float stat = (float) ((min + (max - min) * roll) * (lvl + 1));
                 stack.getOrCreateTag().putFloat("VPStat", stat);
                 orb.split(1);
             }
@@ -4648,7 +4725,7 @@ public class VPUtil {
                 break;
             }
             case 6: {
-                text = VPUtil.filterString(VPUtil.getFoodLeft(cap.getFoodEaten()).toString());
+                text = VPUtil.filterString(VPUtil.getFoodLeft(cap.getFoodEaten(), player).toString());
                 break;
             }
             case 9: {
@@ -4656,7 +4733,7 @@ public class VPUtil {
                 break;
             }
             case 11:{
-                text = VPUtil.getDamageKindsLeft(cap.getDamageDie()).toString();
+                text = VPUtil.getDamageKindsLeft(cap.getDamageDie(), player).toString();
                 break;
             }
             case 13:{
@@ -4668,11 +4745,11 @@ public class VPUtil {
                 break;
             }
             case 16: {
-                text = VPUtil.filterString(VPUtil.getFlowersLeft(cap.getFlowers()).toString());
+                text = VPUtil.filterString(VPUtil.getFlowersLeft(cap.getFlowers(), player).toString());
                 break;
             }
             case 17: {
-                text = VPUtil.filterAndTranslate(VPUtil.getEffectsLeft(cap.getEffects()).toString(),ChatFormatting.GRAY).getString();
+                text = VPUtil.filterAndTranslate(VPUtil.getEffectsLeft(cap.getEffects(), player).toString(),ChatFormatting.GRAY).getString();
                 break;
             }
             case 20:{
@@ -4680,15 +4757,15 @@ public class VPUtil {
                 break;
             }
             case 21:{
-                text = VPUtil.filterString(VPUtil.getTemplatesLeft(cap.getTemplates()).toString());
+                text = VPUtil.filterString(VPUtil.getTemplatesLeft(cap.getTemplates(), player).toString());
                 break;
             }
             case 22:{
-                text =  VPUtil.filterString(VPUtil.getMusicDisksLeft(cap.getMusic()).toString());
+                text =  VPUtil.filterString(VPUtil.getMusicDisksLeft(cap.getMusic(), player).toString());
                 break;
             }
             case 24:{
-                text =  VPUtil.filterString(VPUtil.getSeaLeft(cap.getSea()).toString());
+                text =  VPUtil.filterString(VPUtil.getSeaLeft(cap.getSea(), player).toString());
                 break;
             }
             case 26:{

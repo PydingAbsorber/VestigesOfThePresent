@@ -8,6 +8,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 
 public class NiceButton extends ImageButton {
+    private final int regionWidth = width, regionHeight = height;
 
 
     public NiceButton(int p_169011_, int p_169012_, int p_169013_, int p_169014_, int p_169015_, int p_169016_, ResourceLocation p_169017_, OnPress p_169018_) {
@@ -22,8 +23,21 @@ public class NiceButton extends ImageButton {
         super(p_94230_, p_94231_, p_94232_, p_94233_, p_94234_, p_94235_, p_94236_, p_94237_, p_94238_, p_94239_, p_94240_, CommonComponents.EMPTY);
     }
 
+    /** A resized button must shrink its picture, not cut it. */
+    @Override
+    public void renderWidget(net.minecraft.client.gui.GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        int offset = !isActive() ? yDiffTex * 2 : isHoveredOrFocused() ? yDiffTex : 0;
+        com.mojang.blaze3d.systems.RenderSystem.enableDepthTest();
+        graphics.blit(resourceLocation, getX(), getY(), width, height, xTexStart, yTexStart + offset, regionWidth, regionHeight, textureWidth, textureHeight);
+    }
+
     @Override
     public void playDownSound(net.minecraft.client.sounds.SoundManager handler) {
         handler.play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(SoundRegistry.VESTIGE_GUI_BUTTON.get(), 1.0F));
+    }
+
+    public void resize(int size) {
+        this.width = size;
+        this.height = size;
     }
 }

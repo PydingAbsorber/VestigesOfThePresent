@@ -3,7 +3,7 @@ loaderVersion="[47,)"
 license="All Rights Reserved"
 [[mods]]
 modId="vp"
-version="1.8.0"
+version="1.8.2"
 displayName="Vestiges of the Present"
 authors="Pyding"
 description="Complete challenges from unknown creature!"
@@ -24,4 +24,11 @@ modId="curios"
 mandatory=true
 versionRange="[5.14.1,6)"
 ordering="AFTER"
+side="BOTH"
+# Zones of NoGrief protect from vestiges
+[[dependencies.vp]]
+modId="ng"
+mandatory=false
+versionRange="[1.2.0,)"
+ordering="NONE"
 side="BOTH"

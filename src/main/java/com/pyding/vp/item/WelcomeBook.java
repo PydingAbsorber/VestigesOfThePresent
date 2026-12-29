@@ -1,12 +1,10 @@
 package com.pyding.vp.item;
 
-import com.pyding.vp.client.GuideScreen;
-import com.pyding.vp.client.WelcomeScreen;
-import com.pyding.vp.client.sounds.SoundRegistry;
-import com.pyding.vp.util.ServerConfig;
-import net.minecraft.client.Minecraft;
+import com.pyding.vp.network.PacketHandler;
+import com.pyding.vp.network.packets.PlayerFlyPacket;
+import com.pyding.vp.util.WelcomeBookData;
 import net.minecraft.network.chat.Component;
-import net.minecraft.sounds.SoundSource;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.player.Player;
@@ -15,8 +13,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
@@ -30,13 +26,11 @@ public class WelcomeBook extends Item {
         super(new Properties().stacksTo(1));
     }
 
-    @OnlyIn(Dist.CLIENT)
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
-        if ((!ServerConfig.usedBook.get() || player.isCreative())) {
-            Minecraft.getInstance().execute(() -> Minecraft.getInstance().setScreen(new WelcomeScreen()));
-            player.getCommandSenderWorld().playLocalSound(player.getX(), player.getY(), player.getZ(), SoundRegistry.BOOK_OPEN.get(), SoundSource.MASTER, 1, 1, false);
-        }
+        // Only the server knows whether the book was used in this world.
+        if (player instanceof ServerPlayer serverPlayer && WelcomeBookData.canUse(serverPlayer))
+            PacketHandler.sendToClient(new PlayerFlyPacket(16), serverPlayer);
         return super.use(level, player, hand);
     }
 

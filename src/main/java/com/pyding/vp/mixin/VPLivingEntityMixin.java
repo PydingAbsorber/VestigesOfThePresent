@@ -103,6 +103,12 @@ public abstract class VPLivingEntityMixin {
             }
             cir.setReturnValue(maxHealth); //i hate this so fucking much, some bullshit server mod locks hp to 2048 and thats it
         }
+        // The attribute stops at 1024, which took the added health away from the bosses of Cruel mode.
+        else if(cir.getReturnValue() >= 1024 && !(entity instanceof Player) && ConfigHandler.isLoaded() && ServerConfig.cruelMode.get() && VPUtil.isBoss(entity) && !VPUtil.isNightmareBoss(entity)){
+            float maxHealth = VPUtil.uncappedMaxHealth(entity);
+            if(maxHealth > cir.getReturnValue())
+                cir.setReturnValue(maxHealth);
+        }
     }
 
     @Inject(method = "getScale",at = @At("RETURN"),cancellable = true, require = 1)
@@ -144,7 +150,7 @@ public abstract class VPLivingEntityMixin {
                 ci.cancel();
                 if(oneHourOfTortures)
                     VPUtil.setRoflanEbalo(player,VPUtil.deathTime+System.currentTimeMillis());
-            }
+            } else VipActivator.discardBackup(player);
         }
     }
 

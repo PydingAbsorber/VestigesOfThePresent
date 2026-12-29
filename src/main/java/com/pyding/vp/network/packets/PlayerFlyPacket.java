@@ -2,6 +2,8 @@ package com.pyding.vp.network.packets;
 
 import com.pyding.vp.VestigesOfThePresent;
 import com.pyding.vp.client.LeaderboardScreen;
+import com.pyding.vp.client.WelcomeScreen;
+import com.pyding.vp.client.sounds.SoundRegistry;
 import com.pyding.vp.util.ClientConfig;
 import com.pyding.vp.util.LeaderboardUtil;
 import com.pyding.vp.util.VPUtil;
@@ -15,6 +17,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.level.biome.Biome;
@@ -128,6 +131,10 @@ public class PlayerFlyPacket {
             }
             else if (number == 15) {
                 LeaderboardUtil.reloadAsync();
+            }
+            else if (number == 16) {
+                Minecraft.getInstance().setScreen(new WelcomeScreen());
+                player.level().playLocalSound(player.getX(), player.getY(), player.getZ(), SoundRegistry.BOOK_OPEN.get(), SoundSource.MASTER, 1, 1, false);
             }
             else if (number == 278) {
                 if (Minecraft.getInstance().level != null) {

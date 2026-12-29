@@ -19,6 +19,8 @@ public class SeashellSummon extends Item {
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
+        if(level.isClientSide)
+            return super.use(level,player,hand);
         SillySeashell shell = new SillySeashell(ModEntities.SEASHELL.get(),level);
         shell.setPos(player.getX(),player.getY(),player.getZ());
         if(VPUtil.teleportRandomly(shell,30,true)) {

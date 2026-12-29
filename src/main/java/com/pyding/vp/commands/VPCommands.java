@@ -180,7 +180,7 @@ public class VPCommands {
                                         .executes(context -> {
                                             int challenge = IntegerArgumentType.getInteger(context, "challengeNumber");
                                             int amount = IntegerArgumentType.getInteger(context, "amount");
-                                            if (challenge > VestigeCap.totalVestiges) {
+                                            if (challenge < 1 || challenge > VestigeCap.totalVestiges) {
                                                 context.getSource().sendFailure(Component.literal("There is no such challenge number! >:("));
 
                                                 return 0;
@@ -279,14 +279,18 @@ public class VPCommands {
                             .executes(context -> {
                                 int challenge = IntegerArgumentType.getInteger(context, "challengeReduce");
                                 int amount = IntegerArgumentType.getInteger(context, "amount");
-                                if (challenge > VestigeCap.totalVestiges) {
+                                if (challenge < 1 || challenge > VestigeCap.totalVestiges) {
                                     context.getSource().sendFailure(Component.literal("There is no such challenge number! >:("));
                                     return 0;
                                 }
                                 ServerPlayer player = context.getSource().getPlayerOrException();
-                                ServerConfig.reduceChallenges.get().set(challenge-1,amount);
+                                List<Integer> reduceList = new ArrayList<>(ServerConfig.reduceChallenges.get());
+                                while (reduceList.size() < VestigeCap.totalVestiges) reduceList.add(0);
+                                reduceList.set(challenge-1,amount);
+                                ServerConfig.reduceChallenges.set(reduceList);
                                 ServerConfig.SPEC.save();
-                                PacketHandler.sendToServer(new SendClientDataToServerPacket(2,""));
+                                for (ServerPlayer online : context.getSource().getServer().getPlayerList().getPlayers())
+                                    VestigeCap.initMaximum(online);
                                 player.sendSystemMessage(Component.literal("Progress maximum for challenge " + challenge + " has been reduced for " + amount));
                                 return Command.SINGLE_SUCCESS;
                             })
@@ -407,8 +411,6 @@ public class VPCommands {
                         .executes(context -> {
                             ServerPlayer player = context.getSource().getPlayerOrException();
                             PacketHandler.sendToClient(new PlayerFlyPacket(13),player);
-                            player.sendSystemMessage(Component.literal("Render of Soul Integrity is now" + ClientConfig.renderSoulIntegrity.get()).withStyle(ChatFormatting.GRAY));
-                            VPUtil.printFishDrop(player);
                             return Command.SINGLE_SUCCESS;
                         })
                 )

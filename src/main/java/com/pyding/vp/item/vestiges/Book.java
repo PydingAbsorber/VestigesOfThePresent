@@ -63,7 +63,7 @@ public class Book extends Vestige{
             int soul = (VPUtil.getSoulIntegrity(player) + VPUtil.getMaxSoulIntegrity(player))/4;
             for(LivingEntity entity: VPUtil.getAbilityEntities(player,30,30,30,true,1,stack)){
                 if(entity != player){
-                    VPUtil.modifySoulIntegrity(entity,player,-soul);
+                    VPUtil.modifySoulIntegrity(entity,player,-VPUtil.scalePower(soul,12,player));
                 }
             }
         }

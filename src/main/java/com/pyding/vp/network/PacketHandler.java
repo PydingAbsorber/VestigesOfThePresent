@@ -26,6 +26,8 @@ public final class PacketHandler {
         INSTANCE.messageBuilder(ButtonPressPacket.class, id++, NetworkDirection.PLAY_TO_SERVER).encoder(ButtonPressPacket::encode).decoder(ButtonPressPacket::decode).consumerMainThread(ButtonPressPacket::handle).add();
         INSTANCE.messageBuilder(SendClientDataToServerPacket.class, id++, NetworkDirection.PLAY_TO_SERVER).encoder(SendClientDataToServerPacket::encode).decoder(SendClientDataToServerPacket::decode).consumerMainThread(SendClientDataToServerPacket::handle).add();
         INSTANCE.messageBuilder(ParticleBurstPacket.class, id++, NetworkDirection.PLAY_TO_CLIENT).encoder(ParticleBurstPacket::encode).decoder(ParticleBurstPacket::decode).consumerMainThread(ParticleBurstPacket::handle).add();
+        INSTANCE.messageBuilder(BallFxPacket.class, id++, NetworkDirection.PLAY_TO_CLIENT).encoder(BallFxPacket::encode).decoder(BallFxPacket::decode).consumerMainThread(BallFxPacket::handle).add();
+        INSTANCE.messageBuilder(CatFxPacket.class, id++, NetworkDirection.PLAY_TO_CLIENT).encoder(CatFxPacket::encode).decoder(CatFxPacket::decode).consumerMainThread(CatFxPacket::handle).add();
     }
     public static void sendToClient(Object packet, ServerPlayer player) { if (player.connection != null) INSTANCE.send(PacketDistributor.PLAYER.with(() -> player), packet); }
     public static void sendToPlayer(Object packet, ServerPlayer player) { sendToClient(packet, player); }

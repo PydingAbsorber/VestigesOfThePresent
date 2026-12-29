@@ -68,12 +68,26 @@ public class BlackHole extends Projectile {
         this.entityData.define(DATA_RADIUS, 1.0F);
     }
 
+    /** The hole lives longer with more Gravity, the stellar Atlas adds 10% for every creature caught. */
+    public float lifeTicks() {
+        float life = getPersistentData().getFloat("VPLife");
+        return 5 * (getPersistentData().getFloat("VPGravity") / 2 + 16) * Math.max(1F, life);
+    }
+
+    /** Small with little Gravity; grows for the first second and shrinks for the last one. */
+    public float visualScale(float partialTick) {
+        float age = tickCount + partialTick;
+        float size = Math.min(1F, Math.min(age, lifeTicks() - age) / 20F);
+        if (size <= 0) return 0;
+        return (3 + getPersistentData().getFloat("VPGravity") * 0.35F) * size * size * (3 - 2 * size);
+    }
+
     @Override
     public void tick() {
         super.tick();
         float gravity = getPersistentData().getFloat("VPGravity")/2+15;
         double r = gravity+1;
-        boolean despawn = tickCount > 20*(r/4);
+        boolean despawn = tickCount > lifeTicks();
         double area = getPersistentData().contains("VPAbilityArea") ? Math.max(0.1D, getPersistentData().getDouble("VPAbilityArea")) : 1D;
         double effectRadius = r * area;
         if (!(getOwner() instanceof Player player)) {

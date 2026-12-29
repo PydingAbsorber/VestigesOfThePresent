@@ -33,6 +33,8 @@ public class CelestialMirror extends Item{
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         if(player.getCommandSenderWorld().isClientSide() || hand == InteractionHand.OFF_HAND)
             return super.use(level, player, hand);
+        if(player.getOffhandItem().isEmpty())
+            return super.use(level, player, hand);
         if(!player.isCreative()) {
             if (!VPUtil.hasUUID(player.getMainHandItem(),"VPMirror")) {
                 player.getMainHandItem().split(1);
@@ -85,7 +87,7 @@ public class CelestialMirror extends Item{
                         ConfigHandler.dupersList.set(ConfigHandler.dupersList.get()+"Name:"+player.getName().getString()+" UUID:"+player.getUUID()+",");
                         if(player.getServer() != null) {
                             VPUtil.deadInside(player);
-                            player.getServer().getPlayerList().broadcastSystemMessage(Component.literal("Player " + player.getName() + " duped Celestial Mirror!"), false);
+                            player.getServer().getPlayerList().broadcastSystemMessage(Component.literal("Player " + player.getName().getString() + " duped Celestial Mirror!"), false);
                         }
                     }
                 }

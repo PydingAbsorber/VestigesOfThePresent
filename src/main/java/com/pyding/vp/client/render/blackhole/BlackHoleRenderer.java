@@ -33,13 +33,8 @@ public class BlackHoleRenderer extends EntityRenderer<BlackHole> {
     @Override
     public void render(BlackHole entity, float entityYaw, float partialTicks, PoseStack poseStack, MultiBufferSource bufferSource, int packedLight) {
         poseStack.pushPose();
-        float gravity = entity.getPersistentData().getFloat("VPGravity");
         poseStack.translate(0.0F,2.5F,0.0F);
-        float scale = 6+gravity/4;
-        if(entity.tickCount < 20)
-            scale /= 20-entity.tickCount;
-        else if(entity.tickCount > 20 * (gravity/4))
-            scale /= (entity.tickCount)-(20 * (gravity/4));
+        float scale = entity.visualScale(partialTicks);
         poseStack.scale(scale,scale,scale);
         float angle = (System.currentTimeMillis() % 36000) / 2.0f;
         poseStack.mulPose(Axis.YP.rotationDegrees(-angle));

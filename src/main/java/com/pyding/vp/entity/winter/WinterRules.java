@@ -31,6 +31,8 @@ public final class WinterRules {
     }
 
     public static int challengeMaximum(int reduction, boolean percent) {
-        return percent ? (int)(BASE_CHALLENGE * (1 - reduction / 100F)) : BASE_CHALLENGE - reduction;
+        if (!percent) return BASE_CHALLENGE - reduction;
+        // Rounding down to 0 would make the challenge impossible to complete.
+        return reduction >= 100 ? 0 : Math.max(1, (int)(BASE_CHALLENGE * (1 - reduction / 100F)));
     }
 }

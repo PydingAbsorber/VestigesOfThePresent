@@ -65,7 +65,7 @@ public class SoulBlighter extends Vestige{
                     VPUtil.dealDamage(entity, player, player.damageSources().magic(), VPUtil.scalePower(125 + price,20,player), 2);
                     VPUtil.addRadiance(SoulBlighter.class,VPUtil.getRadianceSpecial(),player);
                     VPUtil.setNbt(stack,"VPSoulPool", VPUtil.getNbtF(stack, "VPSoulPool") - price);
-                    VPUtil.modifySoulIntegrity(entity, player, (int) -price);
+                    VPUtil.modifySoulIntegrity(entity, player, (int) -VPUtil.scalePower(20 + price,20,player));
                 }
             }
             entity.getPersistentData().putLong("VPAstral", System.currentTimeMillis() + specialMaxTime(stack));
@@ -121,7 +121,7 @@ public class SoulBlighter extends Vestige{
                         !(entity.getPersistentData().hasUUID("VPPlayer") && entity.getPersistentData().getUUID("VPPlayer").equals(player.getUUID())))
                     continue;
                 double chance = VPUtil.calculateCatchChance(player.getMaxHealth(), entity.getMaxHealth(), entity.getHealth());
-                if (entity.getPersistentData().getLong("VPAstral") > 0) chance *= 2;
+                if (entity.getPersistentData().getLong("VPAstral") > System.currentTimeMillis()) chance *= 2;
                 if (level.random.nextDouble() < VPUtil.getChance(chance, player)
                         || (entity.getPersistentData().hasUUID("VPPlayer") && entity.getPersistentData().getUUID("VPPlayer").equals(player.getUUID()))
                         || player.isCreative()) {
@@ -394,7 +394,7 @@ public class SoulBlighter extends Vestige{
         }
         ensureHealth(owner, stack);
         if (owner.tickCount % 20 == 0 && stack.getTagElement("entityData") != null)
-            VPUtil.regenOverShield(owner, (float) (VPUtil.getNbtF(stack, "VPMaxHealth") * 0.1F * ConfigHandler.soulBlighterHeal.get()));
+            VPUtil.regenOverShield(owner, VPUtil.scalePower((float) (VPUtil.getNbtF(stack, "VPMaxHealth") * 0.1F * ConfigHandler.soulBlighterHeal.get()),20,owner));
         if (owner.tickCount % 5 != 0) return;
         UUID id = null;
         if (VPUtil.hasUUID(stack, GUARDIAN) && VPUtil.hasUUID(stack, GUARDIAN_OWNER) && owner.getUUID().equals(VPUtil.getNbtU(stack, GUARDIAN_OWNER))) id = VPUtil.getNbtU(stack, GUARDIAN);

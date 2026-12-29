@@ -22,6 +22,16 @@ public class Killer extends Vestige{
     }
 
 
+    /** Explosions of this Vestige itself are marked, so its explosive damage bonus skips them. */
+    public static void explode(LivingEntity entity, Player player, float percent, int type) {
+        player.getPersistentData().putBoolean("VPKillerBlast", true);
+        try {
+            VPUtil.dealDamage(entity, player, player.damageSources().explosion(entity, player), percent, type);
+        } finally {
+            player.getPersistentData().remove("VPKillerBlast");
+        }
+    }
+
     @Override
     public void doSpecial(long seconds, Player player, Level level, ItemStack stack) {
         Random random = new Random();
@@ -34,7 +44,7 @@ public class Killer extends Vestige{
                 continue;
             if(entity.getPersistentData().getBoolean("VPKillerQueen"))
                 count++;
-            VPUtil.dealDamage(entity,player, player.damageSources().explosion(entity,player),VPUtil.scalePower(400,4,player),2);
+            explode(entity,player,VPUtil.scalePower(400f,4,player),2);
             entity.getPersistentData().putBoolean("VPKillerQueen",true);
             VPUtil.addRadiance(Killer.class,VPUtil.getRadianceSpecial(),player);
         }

@@ -31,4 +31,11 @@ public interface LivingEntityVzlom {
 
     @Invoker("getArmorSlots")
     Iterable<ItemStack> getArmorSlots();
+
+    @Invoker("tickDeath")
+    void invokeTickDeath();
+    @Accessor("lastDamageSource")
+    void setLastDamageSource(DamageSource source);
+    @Accessor("lastDamageStamp")
+    void setLastDamageStamp(long stamp);
 }

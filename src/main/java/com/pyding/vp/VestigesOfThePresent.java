@@ -31,7 +31,7 @@ import org.slf4j.Logger;
 @Mod(VestigesOfThePresent.MODID)
 public class VestigesOfThePresent {
     public static final String MODID = "vp";
-    public static final String VERSION = "1.20.1:1.8.0";
+    public static final String VERSION = "1.20.1:1.8.2";
     public static final Logger LOGGER = LogUtils.getLogger();
 
     public VestigesOfThePresent() {

@@ -33,17 +33,12 @@ public class Lyra extends Vestige{
         if (player.getPersistentData().getLong("VPOrchestra") > System.currentTimeMillis())
             return;
         Random random = new Random();
-        int effect = random.nextInt(8)+1;
-        List<Integer> effects = new ArrayList<>();
+        List<Integer> missing = new ArrayList<>();
         for(int i = 1;i < 9;i++) {
-            if (VPUtil.hasLyra(player, i))
-                effects.add(i);
+            if (!VPUtil.hasLyra(player, i))
+                missing.add(i);
         }
-        if(!effects.isEmpty()){
-            do {
-                effect = random.nextInt(8) + 1;
-            } while (effects.contains(effect));
-        }
+        int effect = missing.isEmpty() ? random.nextInt(8)+1 : missing.get(random.nextInt(missing.size()));
         if(player.getPersistentData().getLong("VPMusic") < System.currentTimeMillis()){
             switch (effect) {
                 case 1:
@@ -80,15 +75,17 @@ public class Lyra extends Vestige{
                     break;
             }
         }
+        float songPower = (float) (VPUtil.getPower(22,player)/100);
         for(LivingEntity entity: VPUtil.getCreaturesAndPlayersAround(player,15,15,15)){
-            if(entity instanceof Player && !VPUtil.isFriendlyFireBetween(player,entity) && !VPUtil.isProtectedFromHit(player,entity))
+            if(entity instanceof Player && entity != player && !VPUtil.isFriendlyFireBetween(player,entity) && !VPUtil.isProtectedFromHit(player,entity))
                 continue;
             VPUtil.spawnAura(entity,20, ParticleTypes.NOTE,1);
             VPUtil.spawnCircleParticles(entity,20,ParticleTypes.NOTE,5,1);
             VPUtil.spawnSphere(entity,ParticleTypes.NOTE,40,3,0);
+            entity.getPersistentData().putFloat("VPLyraPower",songPower);
             entity.getPersistentData().putLong("VPLyra"+effect,System.currentTimeMillis()+seconds);
             if(effect == 1)
-                entity.getAttributes().addTransientAttributeModifiers(VPUtil.createAttributeMap(Attributes.MAX_HEALTH,VPUtil.scalePower(1.6f,22,player), AttributeModifier.Operation.MULTIPLY_TOTAL,"vp.lyra.1"));
+                entity.getAttributes().addTransientAttributeModifiers(VPUtil.createAttributeMap(Attributes.MAX_HEALTH,VPUtil.scalePower(0.6f,22,player), AttributeModifier.Operation.MULTIPLY_TOTAL,"vp.lyra.1"));
             if(effect == 5)
                 entity.getAttributes().addTransientAttributeModifiers(VPUtil.createAttributeMap(Attributes.ARMOR, VPUtil.scalePower(100,22,player), AttributeModifier.Operation.ADDITION,"vp.lyra.5"));
         }
@@ -119,8 +116,9 @@ public class Lyra extends Vestige{
                     break;
             }
             for (LivingEntity entity : VPUtil.getCreaturesAndPlayersAround(player, 15, 15, 15)) {
-                if(entity instanceof Player && !VPUtil.isFriendlyFireBetween(player,entity) && !VPUtil.isProtectedFromHit(player,entity))
+                if(entity instanceof Player && entity != player && !VPUtil.isFriendlyFireBetween(player,entity) && !VPUtil.isProtectedFromHit(player,entity))
                     continue;
+                entity.getPersistentData().putFloat("VPLyraPower",songPower);
                 entity.getPersistentData().putLong("VPOrchestra",System.currentTimeMillis()+seconds*2);
                 entity.addEffect(new MobEffectInstance(VPEffects.ORCHESTRA.get(), (int) (seconds*2/1000*20)));
                 addRadiance(60,stack,player);
@@ -135,9 +133,24 @@ public class Lyra extends Vestige{
     @Override
     public void doUltimate(long seconds, Player player, Level level, ItemStack stack) {
         VPUtil.play(player, SoundRegistry.LYREULT.get());
+        if(isStellar(stack)){
+            for(LivingEntity entity: VPUtil.getCreaturesAndPlayersAround(player,20,20,20)){
+                if(entity instanceof Player target && (target == player || VPUtil.isFriendlyFireBetween(player,target) || VPUtil.isProtectedFromHit(player,target)))
+                    restoreSpecial(target);
+            }
+        }
         VPUtil.spawnAura(player,20, ParticleTypes.NOTE,1);
         VPUtil.spawnCircleParticles(player,20,ParticleTypes.NOTE,5,1);
         VPUtil.spawnSphere(player,ParticleTypes.NOTE,40,3,0);
         super.doUltimate(seconds, player, level, stack);
+    }
+
+    /** One special charge for every worn vestige. */
+    private static void restoreSpecial(Player player) {
+        for (ItemStack stack : VPUtil.getVestigeList(player)) {
+            if (!(stack.getItem() instanceof Vestige vestige) || vestige.currentChargeSpecial(stack) >= vestige.specialCharges(stack)) continue;
+            vestige.setCurrentChargeSpecial(vestige.currentChargeSpecial(stack) + 1, stack);
+            vestige.setCdSpecialActive(Math.max(0, vestige.cdSpecialActive(stack) - vestige.specialCd(stack)), stack);
+        }
     }
 }

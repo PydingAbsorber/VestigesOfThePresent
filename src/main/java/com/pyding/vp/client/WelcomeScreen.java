@@ -37,11 +37,13 @@ public class WelcomeScreen extends Screen {
     private int scissorHeight = 0;
     private int contentTop = 0;
     private int contentBottom = 0;
+    private Button choseButton0;
     private Button choseButton1;
     private Button choseButton2;
     private Button choseButton3;
     private Button choseButton4;
     int challengeDifficulty = 3;
+    private Button choseButton10;
     private Button choseButton11;
     private Button choseButton12;
     private Button choseButton13;
@@ -83,6 +85,15 @@ public class WelcomeScreen extends Screen {
         this.addRenderableWidget(zoomInButton);
         this.addRenderableWidget(zoomOutButton);
         buttonSize = 86;
+        choseButton0 = new NiceButton(
+                0, 0,
+                buttonSize, buttonSize,
+                0, 0, 0,
+                new ResourceLocation("vp", "textures/gui/info_button.png"),
+                buttonSize, buttonSize,
+                button -> challengeDifficulty = 0
+        );
+        this.addWidget(choseButton0);
         choseButton1 = new NiceButton(
                 0, 0,
                 buttonSize, buttonSize,
@@ -119,6 +130,15 @@ public class WelcomeScreen extends Screen {
                 button -> challengeDifficulty = 4
         );
         this.addWidget(choseButton4);
+        choseButton10 = new NiceButton(
+                0, 0,
+                buttonSize, buttonSize,
+                0, 0, 0,
+                new ResourceLocation("vp", "textures/gui/info_button.png"),
+                buttonSize, buttonSize,
+                button -> vestigePower = 0
+        );
+        this.addWidget(choseButton10);
         choseButton11 = new NiceButton(
                 0, 0,
                 buttonSize, buttonSize,
@@ -189,7 +209,7 @@ public class WelcomeScreen extends Screen {
         this.renderBackground(guiGraphics);
 
         guiGraphics.pose().pushPose();
-        guiGraphics.pose().translate(-15, 0, 10);
+        guiGraphics.pose().translate(-15, 0, 40);
         double scale = ClientConfig.guiScaleWelcome.get();
         int size = (int) (420 * scale);
         int x = this.width / 2 - size / 2;
@@ -243,70 +263,15 @@ public class WelcomeScreen extends Screen {
             }
             currentY += 10;
         }
-        int iconSize = 24;
-        int stellarX = -24;
-        int stellarY = -8;
-
-        int btnWidth = choseButton1.getWidth();
-        int btnHeight = choseButton1.getHeight();
-        currentY -= btnHeight/4;
-        int spacing = 10;
-        int totalRowWidth = (btnWidth * 4) + (spacing * 3);
-        int startRowX = x + (size / 2) - (totalRowWidth / 2) + 10;
-        int actualYForMouse = currentY;
-        int b1X = startRowX;
-        choseButton1.setX(b1X);
-        choseButton1.setY(currentY - (int)scrollAmount);
-        int backupY1 = choseButton1.getY();
-        choseButton1.setY(currentY);
-        choseButton1.render(guiGraphics, mouseX + 15, mouseY + (int)scrollAmount, partialTicks);
-        choseButton1.setY(backupY1);
-
-        String t1 = "Easy";
-        guiGraphics.drawString(font, t1, b1X + (btnWidth / 2) - (font.width(t1) / 2), currentY + (btnHeight / 2) - (font.lineHeight / 2), 0x78BE21, false);
-        if (challengeDifficulty == 1) {
-            guiGraphics.blit(STELLAR, b1X + (btnWidth / 2) - (font.width(t1) / 2) + stellarX, currentY + (btnHeight / 2) - (font.lineHeight / 2) + stellarY, 0, 0, iconSize, iconSize, iconSize, iconSize);
-        }
-
-        int b2X = startRowX + btnWidth + spacing;
-        choseButton2.setX(b2X);
-        choseButton2.setY(currentY - (int)scrollAmount);
-        int backupY2 = choseButton2.getY();
-        choseButton2.setY(currentY);
-        choseButton2.render(guiGraphics, mouseX + 15, mouseY + (int)scrollAmount, partialTicks);
-        choseButton2.setY(backupY2);
-        String t2 = "Normal";
-        guiGraphics.drawString(font, t2, b2X + (btnWidth / 2) - (font.width(t2) / 2), currentY + (btnHeight / 2) - (font.lineHeight / 2), 0xFC4C02, false);
-        if (challengeDifficulty == 2) {
-            guiGraphics.blit(STELLAR, b2X + (btnWidth / 2) - (font.width(t2) / 2)+ stellarX, currentY + (btnHeight / 2) - (font.lineHeight / 2)+ stellarY, 0, 0, iconSize, iconSize, iconSize, iconSize);
-        }
-
-        int b3X = startRowX + (btnWidth + spacing) * 2;
-        choseButton3.setX(b3X);
-        choseButton3.setY(currentY - (int)scrollAmount);
-        int backupY3 = choseButton3.getY();
-        choseButton3.setY(currentY);
-        choseButton3.render(guiGraphics, mouseX + 15, mouseY + (int)scrollAmount, partialTicks);
-        choseButton3.setY(backupY3);
-        String t3 = "Hard";
-        guiGraphics.drawString(font, t3, b3X + (btnWidth / 2) - (font.width(t3) / 2), currentY + (btnHeight / 2) - (font.lineHeight / 2), 0xE10600, false);
-        if (challengeDifficulty == 3) {
-            guiGraphics.blit(STELLAR, b3X + (btnWidth / 2) - (font.width(t3) / 2)+ stellarX, currentY + (btnHeight / 2) - (font.lineHeight / 2)+ stellarY, 0, 0, iconSize, iconSize, iconSize, iconSize);
-        }
-
-        int b4X = startRowX + (btnWidth + spacing) * 3;
-        choseButton4.setX(b4X);
-        choseButton4.setY(currentY - (int)scrollAmount);
-        int backupY4 = choseButton4.getY();
-        choseButton4.setY(currentY);
-        choseButton4.render(guiGraphics, mouseX + 15, mouseY + (int)scrollAmount, partialTicks);
-        choseButton4.setY(backupY4);
-        String t4 = "Original";
-        guiGraphics.drawString(font, t4, b4X + (btnWidth / 2) - (font.width(t4) / 2), currentY + (btnHeight / 2) - (font.lineHeight / 2), 0x8031A7, false);
-        currentY += btnHeight;
-        if (challengeDifficulty == 4) {
-            guiGraphics.blit(STELLAR, b4X + (btnWidth / 2) - (font.width(t4) / 2)+ stellarX, currentY + (btnHeight / 2) - (font.lineHeight / 2)+ stellarY - btnHeight, 0, 0, iconSize, iconSize, iconSize, iconSize);
-        }
+        // Five buttons of the longest row must fit inside the frame.
+        int spacing = Math.max(4, size / 60);
+        int buttonSize = Mth.clamp((int) (size * 0.8) / 5 - spacing, 40, 86);
+        int rowX = this.width / 2 + 15 - (buttonSize * 5 + spacing * 4) / 2;
+        currentY -= buttonSize / 4;
+        renderRow(guiGraphics, mouseX, mouseY, partialTicks, rowX, currentY, buttonSize, spacing, challengeDifficulty,
+                new Button[]{choseButton0, choseButton1, choseButton2, choseButton3, choseButton4},
+                new String[]{"Vanilla", "Easy", "Normal", "Hard", "Original"}, new int[]{0x41B6E6, 0x78BE21, 0xFC4C02, 0xE10600, 0x8031A7});
+        currentY += buttonSize;
 
         Component component = Component.translatable("vp.welcome.7");
         int textX = (this.width / 2) - (component.getString().length()*2);
@@ -327,42 +292,10 @@ public class WelcomeScreen extends Screen {
         }
         currentY += font.lineHeight;
 
-        choseButton11.setX(b1X);
-        choseButton11.setY(currentY - (int)scrollAmount);
-        int backupY11 = choseButton11.getY();
-        choseButton11.setY(currentY);
-        choseButton11.render(guiGraphics, mouseX + 15, mouseY + (int)scrollAmount, partialTicks);
-        choseButton11.setY(backupY11);
-        t1 = "Weak";
-        guiGraphics.drawString(font, t1, b1X + (btnWidth / 2) - (font.width(t1) / 2), currentY + (btnHeight / 2) - (font.lineHeight / 2), 0x78BE21, false);
-        if (vestigePower == 1) {
-            guiGraphics.blit(STELLAR, b1X + (btnWidth / 2) - (font.width(t1) / 2) + stellarX, currentY + (btnHeight / 2) - (font.lineHeight / 2) + stellarY, 0, 0, iconSize, iconSize, iconSize, iconSize);
-        }
-
-        choseButton12.setX(b2X);
-        choseButton12.setY(currentY - (int)scrollAmount);
-        int backupY12 = choseButton12.getY();
-        choseButton12.setY(currentY);
-        choseButton12.render(guiGraphics, mouseX + 15, mouseY + (int)scrollAmount, partialTicks);
-        choseButton12.setY(backupY12);
-        t2 = "Normal";
-        guiGraphics.drawString(font, t2, b2X + (btnWidth / 2) - (font.width(t2) / 2), currentY + (btnHeight / 2) - (font.lineHeight / 2), 0xFC4C02, false);
-        if (vestigePower == 2) {
-            guiGraphics.blit(STELLAR, b2X + (btnWidth / 2) - (font.width(t2) / 2)+ stellarX, currentY + (btnHeight / 2) - (font.lineHeight / 2)+ stellarY, 0, 0, iconSize, iconSize, iconSize, iconSize);
-        }
-
-        choseButton13.setX(b3X);
-        choseButton13.setY(currentY - (int)scrollAmount);
-        int backupY13 = choseButton13.getY();
-        choseButton13.setY(currentY);
-        choseButton13.render(guiGraphics, mouseX + 15, mouseY + (int)scrollAmount, partialTicks);
-        choseButton13.setY(backupY13);
-        t3 = "Strong";
-        guiGraphics.drawString(font, t3, b3X + (btnWidth / 2) - (font.width(t3) / 2), currentY + (btnHeight / 2) - (font.lineHeight / 2), 0xE10600, false);
-        currentY += btnHeight;
-        if (vestigePower == 3) {
-            guiGraphics.blit(STELLAR, b3X + (btnWidth / 2) - (font.width(t3) / 2)+ stellarX, currentY + (btnHeight / 2) - (font.lineHeight / 2)+ stellarY - btnHeight, 0, 0, iconSize, iconSize, iconSize, iconSize);
-        }
+        renderRow(guiGraphics, mouseX, mouseY, partialTicks, rowX, currentY, buttonSize, spacing, vestigePower,
+                new Button[]{choseButton10, choseButton11, choseButton12, choseButton13},
+                new String[]{"Vanilla", "Weak", "Normal", "Strong"}, new int[]{0x41B6E6, 0x78BE21, 0xFC4C02, 0xE10600});
+        currentY += buttonSize;
 
         component = Component.translatable("vp.welcome.8");
         textX = (this.width / 2) - (component.getString().length()*2);
@@ -383,69 +316,73 @@ public class WelcomeScreen extends Screen {
         }
         currentY += font.lineHeight;
 
-        choseButton31.setX(b1X);
-        choseButton31.setY(currentY - (int)scrollAmount);
-        int backupY31 = choseButton31.getY();
-        choseButton31.setY(currentY);
-        choseButton31.render(guiGraphics, mouseX + 15, mouseY + (int)scrollAmount, partialTicks);
-        choseButton31.setY(backupY31);
-        t1 = "Default";
-        guiGraphics.drawString(font, t1, b1X + (btnWidth / 2) - (font.width(t1) / 2), currentY + (btnHeight / 2) - (font.lineHeight / 2), 0x78BE21, false);
-        if (worldDifficulty == 1) {
-            guiGraphics.blit(STELLAR, b1X + (btnWidth / 2) - (font.width(t1) / 2) + stellarX, currentY + (btnHeight / 2) - (font.lineHeight / 2) + stellarY, 0, 0, iconSize, iconSize, iconSize, iconSize);
-        }
-
-        choseButton32.setX(b2X);
-        choseButton32.setY(currentY - (int)scrollAmount);
-        int backupY32 = choseButton32.getY();
-        choseButton32.setY(currentY);
-        choseButton32.render(guiGraphics, mouseX + 15, mouseY + (int)scrollAmount, partialTicks);
-        choseButton32.setY(backupY32);
-        t2 = "Cruel";
-        guiGraphics.drawString(font, t2, b2X + (btnWidth / 2) - (font.width(t2) / 2), currentY + (btnHeight / 2) - (font.lineHeight / 2), 0xFC4C02, false);
-        if (worldDifficulty == 2) {
-            guiGraphics.blit(STELLAR, b2X + (btnWidth / 2) - (font.width(t2) / 2)+ stellarX, currentY + (btnHeight / 2) - (font.lineHeight / 2)+ stellarY, 0, 0, iconSize, iconSize, iconSize, iconSize);
-        }
-
-        choseButton33.setX(b3X);
-        choseButton33.setY(currentY - (int)scrollAmount);
-        int backupY33 = choseButton33.getY();
-        choseButton33.setY(currentY);
-        choseButton33.render(guiGraphics, mouseX + 15, mouseY + (int)scrollAmount, partialTicks);
-        choseButton33.setY(backupY33);
-        t3 = "Extra Cruel";
-        guiGraphics.drawString(font, t3, b3X + (btnWidth / 2) - (font.width(t3) / 2), currentY + (btnHeight / 2) - (font.lineHeight / 2), 0xE10600, false);
-        if (worldDifficulty == 3) {
-            guiGraphics.blit(STELLAR, b3X + (btnWidth / 2) - (font.width(t3) / 2)+ stellarX, currentY + (btnHeight / 2) - (font.lineHeight / 2)+ stellarY, 0, 0, iconSize, iconSize, iconSize, iconSize);
-        }
-
-        currentY += btnHeight;
+        renderRow(guiGraphics, mouseX, mouseY, partialTicks, rowX, currentY, buttonSize, spacing, worldDifficulty - 1,
+                new Button[]{choseButton31, choseButton32, choseButton33},
+                new String[]{"Default", "Cruel", "Extra Cruel"}, new int[]{0x78BE21, 0xFC4C02, 0xE10600});
+        currentY += buttonSize;
         this.totalContentHeight = currentY - scissorTop;
         guiGraphics.pose().popPose();
         guiGraphics.disableScissor();
 
-        guiGraphics.pose().translate(15, 0, 0);
+        guiGraphics.pose().translate(15, 0, -40);
         exit.setX(this.width/2 - exit.getWidth()/2);
         exit.setY((int) (scissorBottom));
         exit.render(guiGraphics, mouseX, mouseY, partialTicks);
-        t3 = "Exit";
-        guiGraphics.drawString(font, t3, exit.getX() + (btnWidth / 2) - (font.width(t3) / 2), exit.getY() - (font.lineHeight / 2) + (btnHeight / 2), 0xE10600, false);
+        guiGraphics.pose().translate(0,0,40);
+        String t3 = "Exit";
+        guiGraphics.drawString(font, t3, exit.getX() + (exit.getWidth() / 2) - (font.width(t3) / 2), exit.getY() - (font.lineHeight / 2) + (exit.getHeight() / 2), 0xE10600, false);
 
         guiGraphics.pose().popPose();
         super.render(guiGraphics, mouseX, mouseY, partialTicks);
-        if (mouseY >= contentTop && mouseY < contentBottom) {
-            Component description = null;
-            if (overContentButton(choseButton1, mouseX, mouseY)) description = Component.translatable("vp.chdif.easy").withStyle(ChatFormatting.GREEN);
-            else if (overContentButton(choseButton2, mouseX, mouseY)) description = Component.translatable("vp.chdif.normal").withStyle(ChatFormatting.GOLD);
-            else if (overContentButton(choseButton3, mouseX, mouseY)) description = Component.translatable("vp.chdif.hard").withStyle(ChatFormatting.RED);
-            else if (overContentButton(choseButton4, mouseX, mouseY)) description = Component.translatable("vp.chdif.original").withStyle(ChatFormatting.DARK_PURPLE);
-            else if (overContentButton(choseButton11, mouseX, mouseY)) description = Component.translatable("vp.vpower.weak").withStyle(ChatFormatting.GREEN);
-            else if (overContentButton(choseButton12, mouseX, mouseY)) description = Component.translatable("vp.vpower.normal").withStyle(ChatFormatting.GOLD);
-            else if (overContentButton(choseButton13, mouseX, mouseY)) description = Component.translatable("vp.vpower.strong").withStyle(ChatFormatting.RED);
-            else if (overContentButton(choseButton31, mouseX, mouseY)) description = Component.translatable("vp.worldfid.default").withStyle(ChatFormatting.GREEN);
-            else if (overContentButton(choseButton32, mouseX, mouseY)) description = cruelDescription();
-            else if (overContentButton(choseButton33, mouseX, mouseY)) description = Component.translatable("vp.worldfid.extra_cruel").withStyle(ChatFormatting.RED);
-            if (description != null) guiGraphics.renderTooltip(font, font.split(description, Math.max(1, Math.min(300, width - 20))), mouseX, mouseY);
+        if (mouseY >= contentTop && mouseY <= contentBottom) {
+            for (Button button : contentButtons()) {
+                if (overContentButton(button, mouseX, mouseY))
+                    guiGraphics.renderTooltip(font, font.split(description(button), Math.min(300, width - 20)), mouseX, mouseY);
+            }
+        }
+    }
+
+    private Button[] contentButtons() {
+        return new Button[]{choseButton0, choseButton1, choseButton2, choseButton3, choseButton4,
+                choseButton10, choseButton11, choseButton12, choseButton13, choseButton31, choseButton32, choseButton33};
+    }
+
+    private Component description(Button button) {
+        if (button == choseButton0) return Component.translatable("vp.chdif.vanilla").withStyle(ChatFormatting.AQUA);
+        if (button == choseButton1) return Component.translatable("vp.chdif.easy").withStyle(ChatFormatting.GREEN);
+        if (button == choseButton2) return Component.translatable("vp.chdif.normal").withStyle(ChatFormatting.GOLD);
+        if (button == choseButton3) return Component.translatable("vp.chdif.hard").withStyle(ChatFormatting.RED);
+        if (button == choseButton4) return Component.translatable("vp.chdif.original").withStyle(ChatFormatting.DARK_PURPLE);
+        if (button == choseButton10) return Component.translatable("vp.vpower.vanilla").withStyle(ChatFormatting.AQUA);
+        if (button == choseButton11) return Component.translatable("vp.vpower.weak").withStyle(ChatFormatting.GREEN);
+        if (button == choseButton12) return Component.translatable("vp.vpower.normal").withStyle(ChatFormatting.GOLD);
+        if (button == choseButton13) return Component.translatable("vp.vpower.strong").withStyle(ChatFormatting.RED);
+        if (button == choseButton31) return Component.translatable("vp.worldfid.default").withStyle(ChatFormatting.GREEN);
+        if (button == choseButton32) return cruelDescription();
+        return Component.translatable("vp.worldfid.extra_cruel").withStyle(ChatFormatting.RED);
+    }
+
+    /** Draws one row of choices; the chosen one is marked with a star. */
+    private void renderRow(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTicks, int x, int y, int buttonSize, int spacing,
+                           int selected, Button[] buttons, String[] names, int[] colors) {
+        int iconSize = Math.min(24, buttonSize / 3);
+        for (int i = 0; i < buttons.length; i++) {
+            Button button = buttons[i];
+            int buttonX = x + i * (buttonSize + spacing);
+            ((NiceButton) button).resize(buttonSize);
+            button.setX(buttonX);
+            button.setY(y);
+            button.render(guiGraphics, mouseX + 15, mouseY + (int) scrollAmount, partialTicks);
+            // The content is scrolled, so the real position on the screen is higher.
+            button.setY(y - (int) scrollAmount);
+            guiGraphics.pose().pushPose();
+            guiGraphics.pose().translate(0, 0, 40);
+            int textX = buttonX + buttonSize / 2 - font.width(names[i]) / 2;
+            int textY = y + buttonSize / 2 - font.lineHeight / 2;
+            guiGraphics.drawString(font, names[i], textX, textY, colors[i], false);
+            if (i == selected)
+                guiGraphics.blit(STELLAR, buttonX + buttonSize / 2 - iconSize / 2, textY - iconSize, 0, 0, iconSize, iconSize, iconSize, iconSize);
+            guiGraphics.pose().popPose();
         }
     }
 
@@ -472,8 +409,7 @@ public class WelcomeScreen extends Screen {
                 || zoomOutButton.mouseClicked(mouseX, mouseY, mouseButton)) return true;
         if (mouseButton != 0) return false;
         if (mouseY >= contentTop && mouseY <= contentBottom) {
-            for (Button button : new Button[]{choseButton1, choseButton2, choseButton3, choseButton4,
-                    choseButton11, choseButton12, choseButton13, choseButton31, choseButton32, choseButton33}) {
+            for (Button button : contentButtons()) {
                 if (overContentButton(button, mouseX, mouseY)) {
                     button.onPress();
                     return true;

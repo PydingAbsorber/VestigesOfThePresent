@@ -7,7 +7,7 @@ plugins {
     id 'org.spongepowered.mixin' version '0.7.+'
 }
 
-version = '1.8.1'
+version = '1.8.2'
 group = 'com.pyding.vp'
 base {
     archivesName = 'VestigesOfThePresent 1.20.1'
@@ -118,6 +118,8 @@ repositories {
 dependencies {
     minecraft 'net.minecraftforge:forge:1.20.1-47.4.0'
 
+    // Optional integration, see NoGriefCompat
+    compileOnly files('libs/NoGrief-forge-1.20.1-1.2.0.jar')
     implementation fg.deobf("top.theillusivec4.curios:curios-forge:5.14.1+1.20.1")
 
     compileOnly fg.deobf("mezz.jei:jei-1.20.1-common-api:15.2.0.27")

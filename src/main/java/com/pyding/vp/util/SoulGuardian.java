@@ -216,7 +216,7 @@ public final class SoulGuardian {
         } else if (guardian instanceof Mob mob) {
             if (friendly(mob, mob.getLastHurtByMob())) mob.setLastHurtByMob(null);
             if (friendly(mob, mob.getLastAttacker())) mob.setLastHurtByPlayer(null);
-            if (mob.getTarget() != target) ((MobEntityVzlom) mob).setTarget(target);
+            if (mob.getTarget() != target) ((MobEntityVzlom) mob).vpSetTarget(target);
             if (mob.getBrain().checkMemory(MemoryModuleType.ATTACK_TARGET, MemoryStatus.REGISTERED)) {
                 if (target == null) mob.getBrain().eraseMemory(MemoryModuleType.ATTACK_TARGET);
                 else mob.getBrain().setMemory(MemoryModuleType.ATTACK_TARGET, target);
@@ -257,7 +257,7 @@ public final class SoulGuardian {
     }
 
     private static void tickWither(WitherBoss wither, ServerPlayer owner, LivingEntity target) {
-        if (wither.getTarget() != target) ((MobEntityVzlom) wither).setTarget(target);
+        if (wither.getTarget() != target) ((MobEntityVzlom) wither).vpSetTarget(target);
         int id = target == null ? 0 : target.getId();
         for (int head = 0; head < 3; head++) if (wither.getAlternativeTarget(head) != id) wither.setAlternativeTarget(head, id);
         if (target == null) {
@@ -287,7 +287,7 @@ public final class SoulGuardian {
         guardian.getPersistentData().remove("VPSoulTarget");
         LivingEntity wardenTarget = guardian instanceof Warden warden ? warden.getTarget() : null;
         if (guardian instanceof Mob mob) {
-            ((MobEntityVzlom) mob).setTarget(null);
+            ((MobEntityVzlom) mob).vpSetTarget(null);
             mob.getNavigation().stop();
             if (mob.getBrain().checkMemory(MemoryModuleType.ATTACK_TARGET, MemoryStatus.REGISTERED)) mob.getBrain().eraseMemory(MemoryModuleType.ATTACK_TARGET);
         }

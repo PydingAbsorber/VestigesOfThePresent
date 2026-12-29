@@ -26,7 +26,7 @@ public class CorruptFragment extends Item{
     @Override
     public void inventoryTick(ItemStack stack, Level p_41405_, Entity entity, int p_41407_, boolean p_41408_) {
         super.inventoryTick(stack, p_41405_, entity, p_41407_, p_41408_);
-        if (stack.getCount() >= 64 && entity instanceof Player player) {
+        if (stack.getCount() >= 64 && !entity.level().isClientSide && entity instanceof Player player) {
             List<ItemStack> inventoryItems = player.getInventory().items;
             for (ItemStack inventoryStack : inventoryItems) {
                 if (inventoryStack.getItem() instanceof StellarFragment) {

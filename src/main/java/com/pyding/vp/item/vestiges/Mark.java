@@ -33,15 +33,16 @@ public class Mark extends Vestige{
         super.dataInit(7, ChatFormatting.DARK_RED, 3, 5, 1, 80, 1, 5, hasDamage, stack);
     }
 
-    private Multimap<Attribute, AttributeModifier> createAttributeMap() {
+    private Multimap<Attribute, AttributeModifier> createAttributeMap(Player player) {
+        double bonus = VPUtil.scalePower(2D,7,player);
         Multimap<Attribute, AttributeModifier> attributesDefault = HashMultimap.create();
-        attributesDefault.put(Attributes.ATTACK_DAMAGE, com.pyding.vp.util.ForgeCompat.modifier(new ResourceLocation(VestigesOfThePresent.MODID,"vp.attack_speed_modifier_mark"), 2, AttributeModifier.Operation.MULTIPLY_BASE));
-        attributesDefault.put(Attributes.ATTACK_SPEED, com.pyding.vp.util.ForgeCompat.modifier(new ResourceLocation(VestigesOfThePresent.MODID,"vp.speed_modifier_mark"), 2, AttributeModifier.Operation.MULTIPLY_BASE));
-        attributesDefault.put(Attributes.MOVEMENT_SPEED, com.pyding.vp.util.ForgeCompat.modifier(new ResourceLocation(VestigesOfThePresent.MODID,"vp.speed_modifier_mark"), 2, AttributeModifier.Operation.MULTIPLY_BASE));
+        attributesDefault.put(Attributes.ATTACK_DAMAGE, com.pyding.vp.util.ForgeCompat.modifier(new ResourceLocation(VestigesOfThePresent.MODID,"vp.attack_speed_modifier_mark"), bonus, AttributeModifier.Operation.MULTIPLY_BASE));
+        attributesDefault.put(Attributes.ATTACK_SPEED, com.pyding.vp.util.ForgeCompat.modifier(new ResourceLocation(VestigesOfThePresent.MODID,"vp.speed_modifier_mark"), bonus, AttributeModifier.Operation.MULTIPLY_BASE));
+        attributesDefault.put(Attributes.MOVEMENT_SPEED, com.pyding.vp.util.ForgeCompat.modifier(new ResourceLocation(VestigesOfThePresent.MODID,"vp.speed_modifier_mark"), bonus, AttributeModifier.Operation.MULTIPLY_BASE));
         return attributesDefault;
     }
 
-    private Multimap<Attribute, AttributeModifier> overdrive(int curses,Player player) {
+    private static Multimap<Attribute, AttributeModifier> overdrive(int curses,Player player) {
         Multimap<Attribute, AttributeModifier> attributesDefault = HashMultimap.create();
         AtomicInteger i = new AtomicInteger();
         double finalCurses = curses*VPUtil.scalePower(ConfigHandler.markBonus.get(),7,player);
@@ -73,6 +74,20 @@ public class Mark extends Vestige{
         attributesDefault.put(Attributes.ARMOR_TOUGHNESS, com.pyding.vp.util.ForgeCompat.modifier(new ResourceLocation(VestigesOfThePresent.MODID,"vp.mark6") , curses, AttributeModifier.Operation.ADDITION));
         attributesDefault.put(Attributes.KNOCKBACK_RESISTANCE, com.pyding.vp.util.ForgeCompat.modifier(new ResourceLocation(VestigesOfThePresent.MODID,"vp.mark7") , curses, AttributeModifier.Operation.ADDITION));*/
         return attributesDefault;
+    }
+
+    /** Removes the Overload bonus, whoever holds the Mark now. */
+    public static void removeOverdrive(Player player) {
+        player.getAttributes().removeAttributeModifiers(overdrive(0, player));
+        player.getPersistentData().putFloat("VPOverdrive", 0);
+    }
+
+    /** True while a worn Mark still has its ultimate running, so the Overload bonus is legitimate. */
+    public static boolean isUltimateWorn(Player player) {
+        for (ItemStack stack : VPUtil.getVestigeList(player)) {
+            if (stack.getItem() instanceof Mark mark && mark.isUltimateActive(stack)) return true;
+        }
+        return false;
     }
 
     public static UUID getAttributeUUID(int i) {
@@ -112,10 +127,11 @@ public class Mark extends Vestige{
             player.getAttributes().addTransientAttributeModifiers(this.overdrive(curses,player));
         }
         if(player.getHealth() < player.getMaxHealth()*0.3){
-            player.getAttributes().addTransientAttributeModifiers(this.createAttributeMap());
+            player.getAttributes().addTransientAttributeModifiers(this.createAttributeMap(player));
         }
         player.getPersistentData().putBoolean("VPMarkUlt",true);
-        VPUtil.setHealDebt(player,VPUtil.getHealDebt(player)+player.getMaxHealth()/100* ConfigHandler.markHealDebt.get());
+        if(isStellar(stack))
+            VPUtil.setHealDebt(player,VPUtil.getHealDebt(player)+player.getMaxHealth()/100* ConfigHandler.markStellarHealDebt.get());
         VPUtil.spawnParticles(player, ParticleTypes.FLAME,2,1,0,-0.5,0,1,false);
         super.doUltimate(seconds, player, level, stack);
     }
@@ -124,9 +140,9 @@ public class Mark extends Vestige{
     public void curioTick(SlotContext slotContext, ItemStack stack) {
         if (!(slotContext.entity() instanceof Player player)) return;
         if(!isUltimateActive(stack)) {
-            player.getAttributes().removeAttributeModifiers(this.createAttributeMap());
-            if(isStellar(stack))
-                player.getAttributes().removeAttributeModifiers(this.overdrive(0,player));
+            player.getAttributes().removeAttributeModifiers(this.createAttributeMap(player));
+            if(isStellar(stack) || player.getPersistentData().getFloat("VPOverdrive") > 0)
+                removeOverdrive(player);
             player.getPersistentData().putBoolean("VPMarkUlt",false);
         }
         super.curioTick(slotContext, stack);
@@ -143,12 +159,10 @@ public class Mark extends Vestige{
         }
         else addRadiance(getMaxRadiance(stack)*0.3f,stack,player);
         //setCdUltimateActive(cdUltimateActive(stack)-(int) Math.min(ultimateCd(stack) * 0.6, ultimateCd(stack) * ((VPUtil.calculatePercentageDifference(damage,heal))/100)),stack);
-        player.getAttributes().removeAttributeModifiers(this.createAttributeMap());
-        if(isStellar(stack))
-            player.getAttributes().removeAttributeModifiers(this.overdrive(0,player));
+        player.getAttributes().removeAttributeModifiers(this.createAttributeMap(player));
+        removeOverdrive(player);
         player.getPersistentData().putFloat("VPDamageReduced",0);
         player.getPersistentData().putFloat("VPHealReduced",0);
-        player.getPersistentData().putFloat("VPOverdrive",0);
         super.ultimateEnds(player, stack);
     }
 

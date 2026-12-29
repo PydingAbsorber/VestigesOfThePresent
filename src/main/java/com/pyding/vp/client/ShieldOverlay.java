@@ -178,6 +178,9 @@ public class ShieldOverlay {
                     if(vestigeNumber == 17 && vestige.isStellar(vestiges.get(i)) && vestige instanceof Catalyst catalyst){
                         info = (player.getPersistentData().getInt("VPDebuffDefence") + "");
                     }
+                    if(vestigeNumber == 18){
+                        info = String.valueOf(VPUtil.getNbtI(stack,"VPStatic"));
+                    }
                     if(vestigeNumber == 19){
                         info = ((int)player.getPersistentData().getFloat("VPTrigonBonus") + "%");
                     }
@@ -212,7 +215,7 @@ public class ShieldOverlay {
                         if(show > 0)
                             guiGraphics.drawString(fontRenderer,""+show, x+(132+i*40),y-43, 0x54717B);
                     }
-                    if(vestigeNumber == 13){
+                    if(vestigeNumber == 13 || vestigeNumber == 18){
                         int number = Math.round(timeUlt-System.currentTimeMillis())/1000;
                         if(number > 0)
                             info = String.valueOf(number);

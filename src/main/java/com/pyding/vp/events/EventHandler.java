@@ -1,5 +1,6 @@
 package com.pyding.vp.events;
 
+import com.pyding.vp.util.ForgeCompat;
 import com.pyding.vp.VestigesOfThePresent;
 import com.pyding.vp.capability.VestigeCap;
 import com.pyding.vp.capability.VestigeCapProvider;
@@ -20,7 +21,10 @@ import com.pyding.vp.network.packets.*;
 import com.pyding.vp.util.ConfigHandler;
 import com.pyding.vp.util.LeaderboardUtil;
 import com.pyding.vp.util.ServerConfig;
+import com.pyding.vp.util.TameChallenge;
 import com.pyding.vp.util.VPUtil;
+import com.pyding.vp.util.VanillaChallenges;
+import com.pyding.vp.util.WelcomeBookData;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
@@ -91,6 +95,10 @@ public class EventHandler {
     public static void damageEventLowest(LivingDamageEvent event){
         if(!event.isCanceled()) {
             LivingEntity entity = event.getEntity();
+            if(entity instanceof ServerPlayer flying && (Ball.isFlying(flying) || CatEars.isSafe(flying)) && !event.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+                event.setCanceled(true);
+                return;
+            }
             if(VPUtil.isNpc(entity.getType())) {
                 event.setCanceled(true);
                 event.setAmount(0);
@@ -99,7 +107,7 @@ public class EventHandler {
             VPUtil.damageAdoption(entity, event);
             Random random = new Random();
             if(VPUtil.hasLyra(entity,8))
-                event.setAmount(event.getAmount()*0.05f);
+                event.setAmount(event.getAmount()*(1-Math.min(0.95f,0.95f*VPUtil.lyraPower(entity))));
             if (entity.getPersistentData().getBoolean("VPKillerQueen") && event.getSource().is(DamageTypeTags.IS_EXPLOSION)) {
                 entity.getPersistentData().putBoolean("VPKillerQueen", false);
                 event.setAmount((float) (event.getAmount() * (1+ConfigHandler.killerRes.get()/10)));
@@ -134,12 +142,14 @@ public class EventHandler {
                         vestige.addRadiance(1,stack,player);
                 }*/
                 event.setAmount(event.getAmount()*(1+player.getPersistentData().getFloat("VPAcsDamage")/100));
+                if (entity != player && event.getSource().is(DamageTypeTags.IS_EXPLOSION) && !player.getPersistentData().getBoolean("VPKillerBlast") && VPUtil.hasVestige(ModItems.KILLER.get(), player))
+                    event.setAmount(event.getAmount() * (1 + VPUtil.scalePower(50f, 4, player) / 100) + VPUtil.scalePower((float) player.getAttributeValue(Attributes.ATTACK_DAMAGE) * 0.1f, 4, player));
                 if (event.getSource().is(DamageTypes.FALL) && player.getPersistentData().getInt("VPGravity") < 30 && random.nextDouble() < VPUtil.getChance(ConfigHandler.atlasChance.get(),player)) {
                     player.getPersistentData().putInt("VPGravity", Math.min(30, player.getPersistentData().getInt("VPGravity") + 1));
                     VPUtil.addRadiance(Atlas.class,4,player);
                 }
                 if (VPUtil.hasVestige(ModItems.ANEMOCULUS.get(), player) && !entity.onGround()) {
-                    event.setAmount(event.getAmount() * VPUtil.scalePower(7,1,player));
+                    event.setAmount(event.getAmount() * (1 + VPUtil.scalePower(7f,1,player)));
                     VPUtil.equipmentDurability(VPUtil.scalePower(10,1,player), entity, player, VPUtil.hasStellarVestige(ModItems.ANEMOCULUS.get(), player));
                     VPUtil.addRadiance(Anemoculus.class,2,player);
                 }
@@ -163,7 +173,7 @@ public class EventHandler {
                     if(curses > 0)
                         VPUtil.setHealDebt(entity,VPUtil.getHealDebt(entity)+10*curses);
                     event.setAmount(event.getAmount()*2);
-                    player.heal(event.getAmount()*0.03f);
+                    player.heal(VPUtil.scalePower(event.getAmount()*0.03f,7,player));
                     VPUtil.addRadiance(Mark.class,5,player);
                 }
                 if(player.getPersistentData().getInt("VPMadness") < 0)
@@ -191,25 +201,18 @@ public class EventHandler {
                 }
                 if (VPUtil.isCursed(entity))
                     event.setAmount(event.getAmount() * 1.5f);
+                if (VPUtil.hasVestige(ModItems.EARS.get(), player))
+                    event.setAmount(CatEars.onHit(player, entity, event.getSource(), event.getAmount()));
                 if (VPUtil.hasVestige(ModItems.BALL.get(), player)) {
-                    if(event.getAmount() > entity.getHealth() && entity.getPersistentData().getLong("VPBallCd") >= System.currentTimeMillis() && player.getPersistentData().getLong("VPBallCd") >= System.currentTimeMillis()) {
-                        int counter = 0;
-                        for (LivingEntity livingEntity : VPUtil.getAbilityEntitiesAround(player, entity, 15, false, 1, null)) {
-                            livingEntity.getPersistentData().putLong("VPBallCd", System.currentTimeMillis() + 1000);
-                            livingEntity.hurt(event.getSource(), event.getAmount());
-                            counter++;
-                            if (counter >= 3)
-                                break;
-                        }
-                        player.getPersistentData().putLong("VPBallCd", System.currentTimeMillis() + 1000);
-                    }
+                    if(event.getAmount() > 0 && !CatEars.isWeakStrike())
+                        Ball.onHit(player, entity, event.getSource());
                     if(event.getSource().is(DamageTypes.LIGHTNING_BOLT)){
                         float shield = VPUtil.getShield(entity);
                         if(shield > 0)
-                            entity.getPersistentData().putFloat("VPShield", Math.max(0,shield - (float)(entity.getPersistentData().getFloat("VPShieldInit")*VPUtil.scalePower(ConfigHandler.ballShield.get(),18,player)+100)));
+                            entity.getPersistentData().putFloat("VPShield", Math.max(0,shield - (float)(Math.max(shield,entity.getPersistentData().getFloat("VPShieldInit"))*VPUtil.scalePower(ConfigHandler.ballShield.get(),18,player))*Ball.shieldStrip()));
                         float overShield = VPUtil.getOverShield(entity);
                         if(overShield > 0)
-                            entity.getPersistentData().putFloat("VPOverShield", Math.max(0,overShield - (float)(entity.getPersistentData().getFloat("VPShieldInit")*VPUtil.scalePower(ConfigHandler.ballOverShield.get(),18,player)+100)));
+                            entity.getPersistentData().putFloat("VPOverShield", Math.max(0,overShield - (float)(Math.max(overShield,entity.getPersistentData().getFloat("VPOverShieldMax"))*VPUtil.scalePower(ConfigHandler.ballOverShield.get(),18,player))*Ball.shieldStrip()));
                         entity.getPersistentData().putLong("VPBallDebuff",System.currentTimeMillis()+10000);
                     }
                 }
@@ -236,7 +239,7 @@ public class EventHandler {
                     if(VPUtil.hasStellarVestige(ModItems.WHIRLPOOL.get(),player)){
                         ItemStack stack = VPUtil.getVestigeStack(Whirlpool.class,player);
                         if(stack.getItem() instanceof Vestige vestige && (vestige.ultimateMaxTime(stack)-vestige.ultimateDurationBase(stack)) > 0)
-                            time *= vestige.ultimateMaxTime(stack)-vestige.ultimateDurationBase(stack);
+                            time += vestige.ultimateMaxTime(stack)-vestige.ultimateDurationBase(stack);
                     }
                     if(VPUtil.hasStellarVestige(ModItems.WHIRLPOOL.get(), player)){
                         DamageSource source = event.getSource();
@@ -249,7 +252,7 @@ public class EventHandler {
                         }
                         else if(source.is(DamageTypes.FELL_OUT_OF_WORLD)) {
                             entity.getPersistentData().putLong("VPWhirlVoid", System.currentTimeMillis() + time);
-                            entity.getAttributes().addTransientAttributeModifiers(VPUtil.createAttributeMap(Attributes.MAX_HEALTH,-0.8f, AttributeModifier.Operation.MULTIPLY_TOTAL,"vp.whirlHealth"));
+                            entity.getAttributes().addTransientAttributeModifiers(VPUtil.createAttributeMap(Attributes.MAX_HEALTH,-0.8f, AttributeModifier.Operation.MULTIPLY_TOTAL,"vp.whirl_health"));
                         }
                         else entity.getPersistentData().putLong("VPWhirlOther",System.currentTimeMillis()+time);
                     }
@@ -283,7 +286,7 @@ public class EventHandler {
                     VPUtil.nightmareDamageEvent(attacker,player,event);
                 }
                 if(astralAttacker && VPUtil.hasStellarVestige(ModItems.SOULBLIGHTER.get(),player))
-                    VPUtil.modifySoulIntegrity(event.getEntity(),10);
+                    VPUtil.modifySoulIntegrity(attacker,player,-10);
                 if(ServerConfig.cruelMode.get() && ServerConfig.damageCruel.get() > 0 && ((event.getSource().is(DamageTypes.STARVE) && player.getFoodData().getFoodLevel() <= 1)
                 || (event.getSource().is(DamageTypes.DROWN) && player.getAirSupply() <= 1)
                 || (event.getSource().is(DamageTypes.DROWN) && player.getAirSupply() <= 1)
@@ -311,11 +314,6 @@ public class EventHandler {
                     player.getPersistentData().putFloat("VPDamageReduced", event.getAmount() + player.getPersistentData().getFloat("VPDamageReduced"));
                     event.setAmount(0);
                 }
-                if (VPUtil.hasStellarVestige(ModItems.EARS.get(), player)) {
-                    float armor = (float) player.getArmorValue();
-                    float chance = VPUtil.scalePower(Math.min(ConfigHandler.catEvadeCap.get(), armor) / 100,8,player);
-                    event.setAmount(event.getAmount() - (event.getAmount() * chance));
-                }
                 if (event.getSource().is(DamageTypeTags.IS_EXPLOSION))
                     player.getCapability(VestigeCapProvider.playerCap).ifPresent(vpCap -> vpCap.failChallenge(18, player));
                 if (VPUtil.hasVestige(ModItems.ARMOR.get(), player)) {
@@ -325,7 +323,7 @@ public class EventHandler {
                         int absorb = armor.getAbsorbPercent(event.getSource(),player.getUUID());
                         event.setAmount(event.getAmount()*(1-(float)absorb/100));
                         if(absorb == 85)
-                            VPUtil.setNbt(stack,"VPArmor",VPUtil.scalePower(Armor.getPain(stack)+150,11,player));
+                            VPUtil.setNbt(stack,"VPArmor",Armor.getPain(stack)+VPUtil.scalePower(150f,11,player));
                         if (absorb < 90) {
                             armor.increaseAbsorb(event.getSource(), player.getUUID());
                             player.getPersistentData().putLong("VPArmorAdapt",0);
@@ -338,9 +336,9 @@ public class EventHandler {
                             event.setAmount(event.getAmount()-cost);
                         }
                         else {
-                            VPUtil.setNbt(stack,"VPArmor", VPUtil.scalePower(Armor.getPain(stack) + (float) (event.getAmount() * ConfigHandler.armorAbsorbPercent.get()),11,player));
+                            VPUtil.setNbt(stack,"VPArmor", Armor.getPain(stack) + VPUtil.scalePower((float) (event.getAmount() * ConfigHandler.armorAbsorbPercent.get()),11,player));
                             if (armor.isStellar(stack) && !event.getSource().is(DamageTypes.CACTUS) && attacker != null) {
-                                VPUtil.dealDamage(attacker, player, player.damageSources().cactus(), VPUtil.scalePower(damageBefore * (3f + Armor.getPain(stack) / 10), 11, player), 3);
+                                VPUtil.dealDamage(attacker, player, player.damageSources().cactus(), VPUtil.scalePower(damageBefore * (3f + Armor.getPain(stack) / 10), 11, player), 3, true);
                                 VPUtil.addRadiance(Armor.class,10,player);
                             }
                         }
@@ -362,7 +360,7 @@ public class EventHandler {
                         event.setAmount(event.getAmount()*Math.max(2f,VPUtil.scalePower(8,25,player)));
                     }
                     ItemStack stack = VPUtil.getVestigeStack(Archlinx.class,player);
-                    if(stack.getItem() instanceof Archlinx archlinx && archlinx.isUltimateActive(stack)){
+                    if(stack.getItem() instanceof Archlinx archlinx && archlinx.isUltimateActive(stack) && event.getSource().is(DamageTypeTags.IS_PROJECTILE)){
                         player.getPersistentData().putFloat("VPArchdamage",player.getPersistentData().getFloat("VPArchdamage")+event.getAmount()*0.9f);
                         event.setAmount(event.getAmount()*0.1f);
                     }
@@ -379,7 +377,8 @@ public class EventHandler {
                 if(VPUtil.hasVestige(ModItems.ANOMALY.get(),player)){
                     ItemStack stack = VPUtil.getVestigeStack(Anomaly.class,player);
                     int bonus = VPUtil.getNbtI(stack, "VPTeleports");
-                    event.setAmount(event.getAmount()*(1+bonus));
+                    if(bonus > 0)
+                        event.setAmount(event.getAmount()*(1+VPUtil.scalePower((float)bonus,10,player)));
                     VPUtil.setNbt(stack,"VPTeleports",0);
                 }
                 if (VPUtil.hasStellarVestige(ModItems.BOOK.get(), player) && entity instanceof Player target && VPUtil.isCursed(target)) {
@@ -399,7 +398,7 @@ public class EventHandler {
                 }
             }
             if (overShield > 0) {
-                if(attacker instanceof Player player && VPUtil.hasVestige(ModItems.BALL.get(),player))
+                if(!Ball.isMinorStrike() && attacker instanceof Player player && VPUtil.hasVestige(ModItems.BALL.get(),player))
                     VPUtil.addRadiance(Ball.class,2,player);
                 if (event.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY) || event.getSource().is(DamageTypes.MAGIC)) {
                     event.setAmount(event.getAmount() * 0.1f);
@@ -422,7 +421,7 @@ public class EventHandler {
             }
             float damage = event.getAmount();
             if(shield > 0) {
-                if(attacker instanceof Player player && VPUtil.hasVestige(ModItems.BALL.get(),player))
+                if(!Ball.isMinorStrike() && attacker instanceof Player player && VPUtil.hasVestige(ModItems.BALL.get(),player))
                     VPUtil.addRadiance(Ball.class,2,player);
                 if (shield > damage) {
                     if (event.getSource().getEntity() instanceof Player player) {
@@ -450,9 +449,9 @@ public class EventHandler {
         }
         if(event.getAmount() > 0 && event.getEntity() instanceof Player player && event.getSource().getEntity() != null && event.getSource().getEntity() instanceof LivingEntity attacker && VPUtil.hasVestige(ModItems.RUNE.get(), player) && VPUtil.isBoss(attacker) && (VPUtil.getShield(player) <= 0 || VPUtil.getOverShield(player) <= 0)){
             if(VPUtil.getShield(player) <= 0)
-                VPUtil.addShield(player,event.getAmount()*0.5f,false);
+                VPUtil.addShield(player,VPUtil.scalePower(event.getAmount()*0.5f,21,player),false);
             if(VPUtil.getOverShield(player) <= 0)
-                VPUtil.addOverShield(player,event.getAmount()*0.5f,true);
+                VPUtil.addOverShield(player,VPUtil.scalePower(event.getAmount()*0.5f,21,player),true);
         }
         LivingEntity entity = event.getEntity();
         if(entity instanceof Player player)
@@ -515,26 +514,14 @@ public class EventHandler {
         }
         if(victim instanceof Player player){
             if(VPUtil.hasVestige(ModItems.EARS.get(), player)) {
-                float armor = (float) player.getArmorValue();
-                float exp = (float) player.experienceLevel;
-                float specialAddition = (float)player.getAttribute(Attributes.MOVEMENT_SPEED).getValue()-1;
-                if(player.getPersistentData().getBoolean("VPEarsSpecial") && specialAddition > 0.05f)
-                    armor = armor+(specialAddition/0.05f);
-                float chance = VPUtil.scalePower((Math.min(69, armor) / 100),8,player);
-                float secondChance = VPUtil.scalePower(Math.min(90, exp / 10) / 100,8,player);
-                if (random.nextDouble() < Math.min(0.9f,VPUtil.getChance(chance,player))) {
+                float cap = ConfigHandler.catDodgeCap.get() / 100f;
+                float chance = VPUtil.scalePower(Math.min(cap, player.getArmorValue() / 100f + CatEars.cloneDodge(player)),8,player);
+                if (random.nextDouble() < Math.min(cap,VPUtil.getChance(chance,player))) {
                     if(player.getPersistentData().getLong("VPSoundCd") < System.currentTimeMillis())
                         VPUtil.play(player,SoundEvents.ENDER_DRAGON_FLAP);
                     player.getPersistentData().putLong("VPSoundCd",System.currentTimeMillis()+1000);
                     event.setCanceled(true);
                     VPUtil.addRadiance(CatEars.class,3,player);
-                    return;
-                } else if (player.getPersistentData().getBoolean("VPEarsUlt") && random.nextDouble() < Math.min(0.9f,VPUtil.getChance(secondChance,player))) {
-                    if(player.getPersistentData().getLong("VPSoundCd") < System.currentTimeMillis())
-                        VPUtil.play(player,SoundEvents.ENDER_DRAGON_FLAP);
-                    player.getPersistentData().putLong("VPSoundCd",System.currentTimeMillis()+1000);
-                    event.setCanceled(true);
-                    VPUtil.addRadiance(CatEars.class,1,player);
                     return;
                 }
             }
@@ -634,8 +621,9 @@ public class EventHandler {
 
     @SubscribeEvent(priority = EventPriority.LOW,receiveCanceled = true)
     public static void deathEventLowest(LivingDeathEvent event){
+        com.pyding.vp.util.DelayedLoot.onDeath(event.getEntity(), event.getSource());
         Random random = new Random();
-        if(event.getEntity().getPersistentData().getLong("VPQueenDeath") <= System.currentTimeMillis()){
+        if(event.getEntity().getPersistentData().getLong("VPQueenDeath") > 0 && event.getEntity().getPersistentData().getLong("VPQueenDeath") <= System.currentTimeMillis()){
             event.getEntity().getPersistentData().putLong("VPQueenDeath",-1);
         }
         if(!event.isCanceled()) {
@@ -648,6 +636,8 @@ public class EventHandler {
                 entity.setHealth(entity.getMaxHealth());
                 return;
             }
+            if(!event.isCanceled() && event.getSource().getEntity() instanceof ServerPlayer killer)
+                Ball.onKill(killer, entity);
             if(entity.getPersistentData().hasUUID("VPPlayer")){
                 Player player = entity.getCommandSenderWorld().getPlayerByUUID(entity.getPersistentData().getUUID("VPPlayer"));
                 if(player != null && player.getPersistentData().hasUUID("VPSlave") && player.getPersistentData().getUUID("VPSlave").equals(entity.getUUID())){
@@ -702,8 +692,6 @@ public class EventHandler {
                     }
                     if (entity.getType().getCategory() == MobCategory.MONSTER && !VPUtil.isBoss(entity))
                         challange.addMonsterKill(entity.getType().toString(), player);
-                    if (entity.getType().getCategory() == MobCategory.CREATURE)
-                        challange.addMobTame(entity.getType().toString(), player);
                     if (VPUtil.isBoss(entity))
                         challange.addBossKill(entity.getType().toString(), player);
                     if(!player.onGround() && !entity.onGround() && !entity.isInWater())
@@ -712,8 +700,9 @@ public class EventHandler {
                         challange.setChallenge(4,player);
                         /*if(entity instanceof EnderMan && player.getMainHandItem().getItem() instanceof TieredItem tieredItem)
                             challange.addTool(tieredItem.toString(),player);*/
-                    if((entity instanceof Player || entity instanceof Warden) && VPUtil.getCurseAmount(player) >= 10)
-                        challange.setChallenge(12,10,player);
+                    int requiredCurses = VestigeCap.getMaximum(12,player);
+                    if((entity instanceof Player || entity instanceof Warden) && requiredCurses > 0 && VPUtil.getChallengeCurses(player) >= requiredCurses)
+                        challange.setChallenge(12,requiredCurses,player);
                         /*if(VPUtil.isBoss(entity))
                             challange.addDamageDo(event.getSource(),player);*/
                     if(entity.getType().getDescriptionId().equals(challange.getRandomEntity())) {
@@ -837,7 +826,7 @@ public class EventHandler {
                     VPUtil.addOverShield(player, VPUtil.scalePower(entity.getMaxHealth() / 100 * ConfigHandler.crownShield.get(),2,player), true);
                 }
                 if(VPUtil.hasStellarVestige(ModItems.TREASURE.get(), player) && entity.getPersistentData().getInt("VPDealType") == 2) {
-                    VPUtil.addShield(player, VPUtil.scalePower(entity.getMaxHealth() / 100 * entity.getArmorValue()*6,26,player), true);
+                    VPUtil.addShield(player, VPUtil.scalePower(entity.getArmorValue()*6f,26,player), true);
                 }
                 if (VPUtil.hasVestige(ModItems.WHIRLPOOL.get(), player) && event.getSource().is(DamageTypeTags.IS_DROWNING)){
                     VPUtil.addShield(player,VPUtil.scalePower(20,24,player),true);
@@ -846,7 +835,8 @@ public class EventHandler {
                 if(player.getPersistentData().getBoolean("VPWasHeadshot") && entity instanceof Monster){
                     player.getCapability(VestigeCapProvider.playerCap).ifPresent(vpCap -> vpCap.addHeadshot(entity.getType().getDescriptionId(),player));
                 }
-                if(VPUtil.hasStellarVestige(ModItems.ARCHLINX.get(),player) && player.getPersistentData().getBoolean("VPWasHeadshot")){
+                if(VPUtil.hasStellarVestige(ModItems.ARCHLINX.get(),player) && entity.getStringUUID().equals(player.getPersistentData().getString("VPHeadTarget"))
+                        && (event.getSource().is(DamageTypeTags.IS_PROJECTILE) || event.getSource().is(DamageTypeTags.IS_FREEZING))){
                     player.getPersistentData().putBoolean("VPWasHeadshot",false);
                     player.getPersistentData().putLong("VPArchBuff",System.currentTimeMillis()+15*60*1000);
                     AttributeMap map = player.getAttributes();
@@ -880,15 +870,15 @@ public class EventHandler {
                     ItemStack stack = VPUtil.getVestigeStack(Book.class,player);
                     if(stack != null && stack.getItem() instanceof Book book) {
                         if (book.isUltimateActive(stack)) {
-                            if (event.getSource().getEntity() instanceof LivingEntity dealer) {
+                            if (event.getSource().getEntity() instanceof LivingEntity dealer && dealer != entity) {
                                 VPUtil.enchantCurseAll(dealer);
-                                if(entity instanceof Player target){
-                                    target.getCapability(VestigeCapProvider.playerCap).ifPresent(vpCap -> vpCap.setBookCurse(System.currentTimeMillis()+24*60*60*1000,target));
+                                if(dealer instanceof Player target){
+                                   target.getCapability(VestigeCapProvider.playerCap).ifPresent(vpCap -> vpCap.setBookCurse(System.currentTimeMillis()+24*60*60*1000,target));
                                 } else {
-                                    entity.getPersistentData().putLong("VPBookCurse",System.currentTimeMillis()+24*60*60*1000);
+                                    dealer.getPersistentData().putLong("VPBookCurse",System.currentTimeMillis()+24*60*60*1000);
                                 }
+                                dealer.addEffect(new MobEffectInstance(VPEffects.DISAPPOINED.get(), (24*60*60*20)));
                             }
-                            entity.addEffect(new MobEffectInstance(VPEffects.DISAPPOINED.get(), (24*60*60*20)));
                         }
                     }
                 }
@@ -896,7 +886,7 @@ public class EventHandler {
                     ItemStack stack = VPUtil.getVestigeStack(Armor.class,player);
                     VPUtil.setNbt(stack,"VPArmor",0);
                 }
-                if(VPUtil.hasVestige(ModItems.KILLER.get(), player) && player.getPersistentData().getLong("VPQueenDeath") >= 0 && VPUtil.canResurrect(entity) && !(player.getPersistentData().getLong("VPQueenDeath") > 0 && player.getPersistentData().getLong("VPQueenDeath") < System.currentTimeMillis())){
+                if(VPUtil.hasVestige(ModItems.KILLER.get(), player) && player.getPersistentData().getLong("VPQueenDeath") >= 0 && (player.getPersistentData().getLong("VPQueenDeath") > 0 || ((Killer) VPUtil.getVestigeStack(Killer.class,player).getItem()).cdSpecialActive(VPUtil.getVestigeStack(Killer.class,player)) <= 0 || ((Killer) VPUtil.getVestigeStack(Killer.class,player).getItem()).currentChargeSpecial(VPUtil.getVestigeStack(Killer.class,player)) > 0) && VPUtil.canResurrect(entity) && !(player.getPersistentData().getLong("VPQueenDeath") > 0 && player.getPersistentData().getLong("VPQueenDeath") < System.currentTimeMillis())){
                     int percent = VPUtil.scalePower(800,4,player);
                     boolean ultimateExplosion = player.getPersistentData().getLong("VPQueenDeath") > 0;
                     if(ultimateExplosion){
@@ -912,9 +902,9 @@ public class EventHandler {
                     }
                     boolean stellar = VPUtil.hasStellarVestige(ModItems.KILLER.get(), player);
                     for(LivingEntity livingEntity: VPUtil.getAbilityEntities(player,20,false,ultimateExplosion ? 3 : 1,VPUtil.getVestigeStack(Killer.class,player))){
-                        VPUtil.dealDamage(livingEntity,player, player.damageSources().explosion(livingEntity,player),percent,3);
+                        Killer.explode(livingEntity,player,percent,3);
                         VPUtil.addRadiance(Killer.class,VPUtil.getRadianceUltimate(),player);
-                        VPUtil.setHealDebt(livingEntity,VPUtil.getHealDebt(livingEntity)+1000);
+                        VPUtil.setHealDebt(livingEntity,VPUtil.getHealDebt(livingEntity)+VPUtil.scalePower(1000f,4,player));
                         if(stellar){
                             livingEntity.getPersistentData().putLong("VPAntiShield",3*60*1000+System.currentTimeMillis());
                             VPUtil.antiTp(livingEntity,3*60*1000);
@@ -938,7 +928,7 @@ public class EventHandler {
                 List<MobEffectInstance> effectList = new ArrayList<>(VPUtil.getEffectsHas(entity,false));
                 for (LivingEntity iterator : VPUtil.getAbilityEntitiesAround(playerNear, entity, 25, false, 1, null)) {
                     for(MobEffectInstance instance: effectList){
-                        iterator.addEffect(instance);
+                        iterator.addEffect(new MobEffectInstance(instance));
                         VPUtil.spawnParticles(playerNear, ParticleTypes.BUBBLE_POP,iterator.getX(),iterator.getY(),iterator.getZ(),8,0,-0.5,0);
                     }
                 }
@@ -1069,8 +1059,7 @@ public class EventHandler {
                             for(LivingEntity entity: VPUtil.getAbilityEntities(player,4,true,1,stackInSlot)){
                                 if(VPUtil.isProtectedFromHit(player,entity))
                                     continue;
-                                entity.changeDimension(serverLevel);
-                                entity.teleportTo(x, y, z);
+                                entity.teleportTo(serverLevel, x, y, z, java.util.Set.of(), entity.getYRot(), entity.getXRot());
                             }
                         }
                         else {
@@ -1084,19 +1073,24 @@ public class EventHandler {
                                 else if (entity instanceof Entity target) {
                                     if(VPUtil.isProtectedFromHit(player,target))
                                         continue;
-                                    target.changeDimension(serverLevel);
-                                    target.teleportTo(x, y, z);
+                                    target.teleportTo(serverLevel, x, y, z, java.util.Set.of(), target.getYRot(), target.getXRot());
                                 }
                             }
                         }
                         serverPlayer.teleportTo(serverLevel, x, y, z, 0, 0);
                     } else {
+                        ServerLevel home = serverPlayer.getServer().getLevel(serverPlayer.getRespawnDimension());
+                        net.minecraft.core.BlockPos respawn = serverPlayer.getRespawnPosition();
+                        if(home == null || respawn == null) {
+                            home = serverPlayer.getServer().overworld();
+                            respawn = home.getSharedSpawnPos();
+                        }
                         for(LivingEntity entity: VPUtil.getAbilityEntities(player,4,false,1,stackInSlot)){
                             if(VPUtil.isProtectedFromHit(player,entity))
-                                break;
-                            entity.teleportTo(serverPlayer.getRespawnPosition().getX(),serverPlayer.getRespawnPosition().getY(),serverPlayer.getRespawnPosition().getZ());
+                                continue;
+                            entity.teleportTo(home, respawn.getX()+0.5, respawn.getY()+0.6, respawn.getZ()+0.5, java.util.Set.of(), entity.getYRot(), entity.getXRot());
                         }
-                        serverPlayer.teleportTo(serverPlayer.getRespawnPosition().getX(),serverPlayer.getRespawnPosition().getY(),serverPlayer.getRespawnPosition().getZ());
+                        serverPlayer.teleportTo(home, respawn.getX()+0.5, respawn.getY()+0.6, respawn.getZ()+0.5, serverPlayer.getYRot(), serverPlayer.getXRot());
                     }
                     event.setCanceled(true);
                 }
@@ -1177,9 +1171,7 @@ public class EventHandler {
         //VPUtil.setRoflanEbalo(player,-1);
         VPUtil.antiResurrect(player,-1);
         VPUtil.antiTp(player,-1);
-        if(!ServerConfig.firstPlayer.get()){
-            ServerConfig.firstPlayer.set(true);
-            ServerConfig.SPEC.save();
+        if(player instanceof ServerPlayer serverPlayer && WelcomeBookData.get(serverPlayer.server).markGiven()){
             VPUtil.giveStack(new ItemStack(ModItems.WELCOME_BOOK.get()),player);
         }
     }
@@ -1188,6 +1180,27 @@ public class EventHandler {
     public static void loginOut(PlayerEvent.PlayerLoggedOutEvent event){
         Player player = event.getEntity();
         player.getCapability(VestigeCapProvider.playerCap).ifPresent(vpCap -> vpCap.sync(player));
+        Ball.forget(player);
+        CatEars.forget(player);
+    }
+
+    /** Mobs notice the wearer of the Cat Ears from half the distance. */
+    @SubscribeEvent
+    public static void catVisibility(LivingEvent.LivingVisibilityEvent event){
+        if(event.getEntity() instanceof ServerPlayer player && VPUtil.hasVestige(ModItems.EARS.get(), player))
+            event.modifyVisibility(Math.max(0, 1 - VPUtil.scalePower(0.5, 8, player)));
+    }
+
+    @SubscribeEvent(priority = EventPriority.NORMAL)
+    public static void catNineLives(LivingDeathEvent event){
+        if(event.getEntity() instanceof ServerPlayer player && CatEars.nineLives(player, event.getSource()))
+            event.setCanceled(true);
+    }
+
+    @SubscribeEvent
+    public static void ballLanding(LivingFallEvent event){
+        if(event.getEntity() instanceof ServerPlayer player && (Ball.useSoftLanding(player) || CatEars.landsOnFeet(player)))
+            event.setCanceled(true);
     }
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onHeal(LivingHealEvent event){
@@ -1223,7 +1236,8 @@ public class EventHandler {
                 ItemStack flower = VPUtil.getVestigeStack(Flower.class,player);
                 if(flower != null && flower.getItem() instanceof Flower flowerVestige && flowerVestige.isSpecialActive(flower)){
                     for(LivingEntity livingEntity: VPUtil.getAbilityEntities(player,20,true,2,flower)){
-                        if (!(livingEntity instanceof Animal)) continue;
+                        if (!(livingEntity instanceof Animal) && !(livingEntity instanceof Player && livingEntity != player
+                                && (VPUtil.isFriendlyFireBetween(player, livingEntity) || VPUtil.isProtectedFromHit(player, livingEntity)))) continue;
                         livingEntity.heal(resedHeal);
                         VPUtil.spawnParticles(player, ParticleTypes.HEART,livingEntity.getX(),livingEntity.getY(),livingEntity.getZ(),4,0,0.5,0);
                         VPUtil.addRadiance(Flower.class,1,player);
@@ -1237,7 +1251,7 @@ public class EventHandler {
                     overHeal = event.getAmount();
                 if(entity instanceof Player player) {
                     if(VPUtil.hasStellarVestige(ModItems.TRIGON.get(), player)) {
-                        VPUtil.regenOverShield(player, (float)(overHeal*ConfigHandler.trigonHeal.get()));
+                        VPUtil.regenOverShield(player, VPUtil.scalePower((float)(overHeal*ConfigHandler.trigonHeal.get()),19,player));
                     }
                 }
                 if(entity.getPersistentData().getBoolean("VPSweetUlt")){
@@ -1288,14 +1302,6 @@ public class EventHandler {
             if(!VPUtil.canTeleport(entity))
                 event.setCanceled(true);
         }
-        if(event.getEntity() instanceof Player player){
-            if (event.isCanceled() || player.level().isClientSide) return;
-            player.getCapability(VestigeCapProvider.playerCap).ifPresent(cap -> {
-                CompoundTag tag = new CompoundTag();
-                cap.saveNBT(tag);
-                VPUtil.saveNbt(player.getUUID(), tag);
-            });
-        }
     }
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void playerChangeDimension(EntityTravelToDimensionEvent event){
@@ -1320,13 +1326,13 @@ public class EventHandler {
     @SubscribeEvent
     public static void dropExpEvent(LivingExperienceDropEvent event){
         if(ServerConfig.cruelMode.get()) {
-            if(VPUtil.isEmpoweredMob(event.getEntity()))
+            if(VPUtil.isNightmareBoss(event.getEntity()))
+                event.setDroppedExperience((int)(event.getDroppedExperience() * ServerConfig.expMultiplier.get() * 10));
+            else if(VPUtil.isEmpoweredMob(event.getEntity()))
                 event.setDroppedExperience((int)(event.getDroppedExperience() * (1+ServerConfig.expMultiplier.get()/10)));
             else if(VPUtil.isBoss(event.getEntity()))
                 event.setDroppedExperience((int)(event.getDroppedExperience() * ServerConfig.expMultiplier.get()));
-            else if(VPUtil.isNightmareBoss(event.getEntity()))
-                event.setDroppedExperience((int)(event.getDroppedExperience() * ServerConfig.expMultiplier.get() * 10));
-        }
+            }
         if(event.getAttackingPlayer() != null) {
             Player player = event.getAttackingPlayer();
             if(player.getCapability(VestigeCapProvider.playerCap).map(cap -> cap.getVip()).orElse(0L) > System.currentTimeMillis())
@@ -1355,6 +1361,7 @@ public class EventHandler {
     @SubscribeEvent
     public static void serverTick(ServerTickEvent event){
         if (event.phase == TickEvent.Phase.END) VPUtil.clearEntities(event.getServer(),false);
+        if (event.phase == TickEvent.Phase.END) com.pyding.vp.util.DelayedLoot.tick(event.getServer());
     }
 
     private static CompoundTag guardianBossSnapshot(Entity entity) {
@@ -1377,6 +1384,7 @@ public class EventHandler {
     public static void tick(LivingEvent.LivingTickEvent event){
         LivingEntity entity = event.getEntity();
         {
+            if (!entity.level().isClientSide && entity.tickCount % 20 == 0) TameChallenge.check(entity);
             if (entity instanceof ServerPlayer winterPlayer) com.pyding.vp.entity.winter.WinterEvent.playerTick(winterPlayer);
             if (!entity.level().isClientSide && entity.tickCount % 40 == 0 && entity.getPersistentData().hasUUID(com.pyding.vp.entity.winter.WinterEvent.OWNER)
                     && entity.level().getGameTime() >= entity.getPersistentData().getLong(com.pyding.vp.entity.winter.WinterEvent.EXPIRY)) {
@@ -1444,13 +1452,18 @@ public class EventHandler {
                     entity.getPersistentData().putLong("VPLyra1", 0);
                 }
                 if (VPUtil.hasLyra(entity, 2))
-                    entity.heal(10);
+                    entity.heal(10*VPUtil.lyraPower(entity));
                 if (entity.getPersistentData().getLong("VPLyra5") != 0 && entity.getPersistentData().getLong("VPLyra5") < System.currentTimeMillis()) {
-                    entity.getAttributes().addTransientAttributeModifiers(VPUtil.createAttributeMap(Attributes.ARMOR,  100, AttributeModifier.Operation.ADDITION, "vp.lyra.5"));
-                    entity.getPersistentData().putLong("VPLyra5", 0);
-                }
+                    entity.getAttributes().removeAttributeModifiers(VPUtil.createAttributeMap(Attributes.ARMOR,  100, AttributeModifier.Operation.ADDITION, "vp.lyra.5"));
+                        entity.getPersistentData().putLong("VPLyra5", 0);
+                    }
+                    if (entity.getPersistentData().getLong("VPRuneUlt") != 0 && entity.getPersistentData().getLong("VPRuneUlt") < System.currentTimeMillis()) {
+                        entity.getAttributes().removeAttributeModifiers(VPUtil.createAttributeMap(Attributes.ARMOR, 0, AttributeModifier.Operation.ADDITION, "vp.rune"));
+                        entity.getAttributes().removeAttributeModifiers(VPUtil.createAttributeMap(Attributes.ARMOR_TOUGHNESS, 0, AttributeModifier.Operation.ADDITION, "vp.rune2"));
+                        entity.getPersistentData().putLong("VPRuneUlt", 0);
+                    }
                 if (entity.getPersistentData().getLong("VPWhirlVoid") != 0 && entity.getPersistentData().getLong("VPWhirlVoid") < System.currentTimeMillis()) {
-                    entity.getAttributes().removeAttributeModifiers(VPUtil.createAttributeMap(Attributes.MAX_HEALTH, 0.2f, AttributeModifier.Operation.MULTIPLY_TOTAL, "vp.whirlHealth"));
+                    entity.getAttributes().removeAttributeModifiers(VPUtil.createAttributeMap(Attributes.MAX_HEALTH, 0.2f, AttributeModifier.Operation.MULTIPLY_TOTAL, "vp.whirl_health"));
                     entity.getPersistentData().putLong("VPWhirlVoid", 0);
                 }
                 if (entity.getPersistentData().getBoolean("VPWaved")) {
@@ -1571,7 +1584,7 @@ public class EventHandler {
                     playerServer.getPersistentData().putInt("VPNDevour",0);
                 if (VPUtil.hasStellarVestige(ModItems.CHAOS.get(), playerServer)) {
                     for (LivingEntity livingEntity : VPUtil.getAbilityEntities(playerServer, 20, false,1,null)) {
-                        if (VPUtil.isProtectedFromHit(playerServer, entity))
+                        if (VPUtil.isProtectedFromHit(playerServer, livingEntity))
                             continue;
                         float healDebt = (float) (VPUtil.getHealDebt(livingEntity) / ConfigHandler.chaosCoreStellarHpRes.get());
                         if (healDebt > 0 && VPUtil.getOverShield(livingEntity) <= 0) {
@@ -1579,6 +1592,15 @@ public class EventHandler {
                                 VPUtil.deadInside(livingEntity, playerServer);
                             else
                                 livingEntity.getAttributes().addTransientAttributeModifiers(VPUtil.createAttributeMap(Attributes.MAX_HEALTH, -healDebt, AttributeModifier.Operation.ADDITION, "vp.chaos.maxhp"));
+                        }
+                    }
+                }
+                if (VPUtil.hasVestige(ModItems.LYRA.get(), playerServer)) {
+                    for (net.minecraft.core.BlockPos pos : net.minecraft.core.BlockPos.betweenClosed(playerServer.blockPosition().offset(-3, -3, -3), playerServer.blockPosition().offset(3, 3, 3))) {
+                        if (playerServer.level().getBlockState(pos).is(net.minecraft.world.level.block.Blocks.JUKEBOX)
+                                && playerServer.level().getBlockEntity(pos) instanceof net.minecraft.world.level.block.entity.JukeboxBlockEntity jukebox && jukebox.isRecordPlaying()) {
+                            playerServer.getPersistentData().putLong("VPJuke", System.currentTimeMillis() + 5000);
+                            break;
                         }
                     }
                 }
@@ -1592,7 +1614,8 @@ public class EventHandler {
                     playerServer.getAttributes().removeAttributeModifiers(VPUtil.createAttributeMap(Attributes.ARMOR, 1, AttributeModifier.Operation.ADDITION, "vp.ignis_armor"));
                 }
                 float curseMultiplier = VPUtil.getCurseMultiplier(playerServer, 1);
-                if (curseMultiplier != 0 && !playerServer.getAttributes().hasModifier(Attributes.MAX_HEALTH, com.pyding.vp.util.ForgeCompat.modifierId(new ResourceLocation(VestigesOfThePresent.MODID,"vp.vestige_curse.1")))) {
+                if (curseMultiplier != 0 && (!playerServer.getAttributes().hasModifier(Attributes.MAX_HEALTH, com.pyding.vp.util.ForgeCompat.modifierId(new ResourceLocation(VestigesOfThePresent.MODID,"vp.vestige_curse.1")))
+                        || Math.abs(playerServer.getAttributes().getModifierValue(Attributes.MAX_HEALTH, com.pyding.vp.util.ForgeCompat.modifierId(new ResourceLocation(VestigesOfThePresent.MODID,"vp.vestige_curse.1"))) - curseMultiplier) > 1.0E-4)) {
                     playerServer.getAttributes().addTransientAttributeModifiers(VPUtil.createAttributeMap(Attributes.MAX_HEALTH,  curseMultiplier, AttributeModifier.Operation.MULTIPLY_TOTAL, "vp.vestige_curse.1"));
                 } else if (curseMultiplier == 0 && playerServer.getAttributes().hasModifier(Attributes.MAX_HEALTH, com.pyding.vp.util.ForgeCompat.modifierId(new ResourceLocation(VestigesOfThePresent.MODID,"vp.vestige_curse.1")))) {
                     playerServer.getAttributes().removeAttributeModifiers(VPUtil.createAttributeMap(Attributes.MAX_HEALTH,  1, AttributeModifier.Operation.MULTIPLY_TOTAL, "vp.vestige_curse.1"));
@@ -1771,9 +1794,17 @@ public class EventHandler {
                 }
                 cap.addBiome(player);
                 cap.addDimension(player, player.getCommandSenderWorld().dimension().location().getPath(), player.getCommandSenderWorld().dimension().location().getNamespace());
+                boolean maximumChanged = false;
+                if (player instanceof ServerPlayer && VanillaChallenges.changed(player)) VestigeCap.initMaximum(player);
                 for (int i = 0; i < VestigeCap.totalVestiges; i++) {
                     if (i + 1 == 27 && !com.pyding.vp.entity.winter.WinterEvent.active()) continue;
-                    if (cap.getChallenge(i + 1) >= VestigeCap.getMaximum(i + 1, player) && !cap.hasCoolDown(i + 1) && VestigeCap.getMaximum(i + 1, player) > 0) {
+                    int maximum = VestigeCap.getMaximum(i + 1, player);
+                    // Keep the displayed maximum equal to the checked one, even if the config changed after login.
+                    if (player instanceof ServerPlayer && player.getPersistentData().getInt("VPMaxChallenge" + (i + 1)) != maximum) {
+                        player.getPersistentData().putInt("VPMaxChallenge" + (i + 1), maximum);
+                        maximumChanged = true;
+                    }
+                    if (cap.getChallenge(i + 1) >= maximum && !cap.hasCoolDown(i + 1) && maximum > 0) {
                         if (i + 1 == 11) {
                             if (player.getPersistentData().getLong("VPGiveVestigeCd") == 0) {
                                 player.getPersistentData().putLong("VPGiveVestigeCd", System.currentTimeMillis() + 10000);
@@ -1785,6 +1816,7 @@ public class EventHandler {
                         } else cap.giveVestige(player, i + 1);
                     }
                 }
+                if (maximumChanged) VPUtil.sync(player);
                 if (System.currentTimeMillis() - cap.getTimeCd() >= VPUtil.coolDown(player)) {
                     cap.clearCoolDown(player);
                     cap.addTimeCd(System.currentTimeMillis(), player);
@@ -1841,8 +1873,18 @@ public class EventHandler {
 
     @SubscribeEvent
     public static void onPlayerRespawned(PlayerEvent.PlayerRespawnEvent event) {
-        Player player = event.getEntity();
-        if (!(player instanceof ServerPlayer)) return;
+        resendPlayerData(event.getEntity());
+    }
+
+    @SubscribeEvent
+    public static void onPlayerChangedDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
+        resendPlayerData(event.getEntity());
+    }
+
+    /** The client drops its copy on respawn and dimension change, so the next sync must not be skipped. */
+    private static void resendPlayerData(Player player) {
+        if (!(player instanceof ServerPlayer serverPlayer)) return;
+        VPUtil.forgetSync(serverPlayer);
         player.getCapability(VestigeCapProvider.playerCap).ifPresent(cap -> {
             VestigeCap.initMaximum(player);
             cap.forceSync(player);
@@ -1878,12 +1920,6 @@ public class EventHandler {
             VestigeCap cap = player.getCapability(VestigeCapProvider.playerCap).orElse(null);
             if (cap == null) return;
             if (!player.level().isClientSide) {
-                CompoundTag saved = VPUtil.getTemporaryData(player.getUUID());
-                if (!saved.isEmpty()) {
-                    cap.loadNBT(saved);
-                    VPUtil.saveNbt(player.getUUID(), new CompoundTag());
-                    cap.sync(player);
-                }
                 if (cap.getSoulIntegrity() <= 0) {
                     VPUtil.modifySoulIntegrity(player, (int) Math.max(1,VPUtil.getMaxSoulIntegrity(player) * (float)Math.pow(0.9, cap.getSoulDeaths())));
                     cap.increaseSoulDeaths(player);
@@ -1948,28 +1984,11 @@ public class EventHandler {
         Level level = player.level();
         if(player.getPersistentData().getInt("VPBreak") > player.tickCount+2)
             player.getPersistentData().putInt("VPBreak",player.tickCount);
-        if(player instanceof ServerPlayer serverPlayer && player.getPersistentData().getInt("VPBreak") < player.tickCount && player.getMainHandItem().getItem() instanceof PickaxeItem && VPUtil.hasVestige(ModItems.TREASURE.get(),player)){
+        if(player instanceof ServerPlayer serverPlayer && !Treasure.isDigging() && player.getPersistentData().getInt("VPBreak") < player.tickCount && player.getMainHandItem().getItem() instanceof PickaxeItem && VPUtil.hasVestige(ModItems.TREASURE.get(),player)){
             ItemStack stack = VPUtil.getVestigeStack(Treasure.class,player);
             player.getPersistentData().putInt("VPBreak",player.tickCount);
             if(stack != null && stack.getItem() instanceof Treasure treasure && treasure.isUltimateActive(stack) && player.hasCorrectToolForDrops(event.getState())){
-                int r = (treasure.getRadius(stack))/2;
-                BlockState centerState = event.getState();
-                float hardness = centerState.getDestroySpeed(level, event.getPos());
-                for (int x = -r; x <= r; x++) {
-                    for (int y = -r; y <= r; y++) {
-                        for (int z = -r; z <= r; z++) {
-                            BlockPos pos = event.getPos().offset(x, y, z);
-                            if (level.isEmptyBlock(pos)) continue;
-                            BlockState state = level.getBlockState(pos);
-                            if (state.getDestroySpeed(level, pos) < 0) continue;
-                            if (Math.abs(state.getDestroySpeed(level, pos) - hardness) <= 1.5f) {
-                                if (player.hasCorrectToolForDrops(state)) {
-                                    serverPlayer.gameMode.destroyBlock(pos);
-                                }
-                            }
-                        }
-                    }
-                }
+                Treasure.dig(serverPlayer, event.getPos(), event.getState().getDestroySpeed(level, event.getPos()), treasure.getRadius(stack));
             }
         }
         if((block instanceof FlowerBlock || block instanceof CropBlock) && VPUtil.hasVestige(ModItems.FLOWER.get(),player) && player.getRandom().nextDouble() < VPUtil.getChance(0.01,player)){
@@ -2035,6 +2054,7 @@ public class EventHandler {
         if (!(proj.getOwner() instanceof Player player)) return;
         double hitY = proj.getY();
         double eyeY = target.getY() + target.getEyeHeight();
+        player.getPersistentData().putString("VPHeadTarget", hitY >= eyeY ? target.getStringUUID() : "");
         if (hitY >= eyeY) {
             player.getPersistentData().putBoolean("VPHeadshot",true);
             player.getPersistentData().putBoolean("VPWasHeadshot",true);
@@ -2046,14 +2066,14 @@ public class EventHandler {
                 }
                 VPUtil.spawnSphere(target,ParticleTypes.ENCHANTED_HIT,25,1.5f,0.2f);
                 if(player.getPersistentData().getInt("VPArchShots") > 0) {
-                    VPUtil.dealDamage(target, player, player.damageSources().freeze(), 130, 2);
+                    VPUtil.dealDamage(target, player, player.damageSources().freeze(), VPUtil.scalePower(130f,25,player), 2);
                     VPUtil.addRadiance(Archlinx.class,VPUtil.getRadianceSpecial(),player);
                     player.getPersistentData().putInt("VPArchShots",player.getPersistentData().getInt("VPArchShots")-1);
                     VPUtil.spawnSphere(target,ParticleTypes.SNOWFLAKE,25,1.5f,0.2f);
                 }
             }
         } else if(player.getPersistentData().getInt("VPArchShots") > 0 && VPUtil.hasVestige(ModItems.ARCHLINX.get(),player)){
-            VPUtil.dealDamage(target,player,player.damageSources().freeze(),30,2);
+            VPUtil.dealDamage(target,player,player.damageSources().freeze(),VPUtil.scalePower(30f,25,player),2);
             VPUtil.addRadiance(Archlinx.class,VPUtil.getRadianceSpecial(),player);
             player.getPersistentData().putInt("VPArchShots",player.getPersistentData().getInt("VPArchShots")-1);
             VPUtil.spawnSphere(target,ParticleTypes.SNOWFLAKE,25,1.5f,0.2f);

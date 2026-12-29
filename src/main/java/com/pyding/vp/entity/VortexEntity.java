@@ -10,6 +10,7 @@ import com.pyding.vp.util.ConfigHandler;
 import com.pyding.vp.util.VPUtil;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -38,6 +39,24 @@ public class VortexEntity extends Projectile {
 
     }
 
+    @Override
+    protected void addAdditionalSaveData(CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        tag.putString("VPItems", String.join(",", items));
+        tag.putInt("VPFrags", frags);
+        tag.putInt("VPAge", tickCount);
+    }
+
+    @Override
+    protected void readAdditionalSaveData(CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        items.clear();
+        for (String item : tag.getString("VPItems").split(","))
+            if (!item.isBlank()) items.add(item);
+        frags = tag.getInt("VPFrags");
+        tickCount = tag.getInt("VPAge");
+    }
+
     public VortexEntity(Level pLevel, LivingEntity owner) {
         this(ModEntities.VORTEX.get(), pLevel);
         setOwner(owner);
@@ -60,11 +79,11 @@ public class VortexEntity extends Projectile {
         if(getCommandSenderWorld().isClientSide)
             return;
         float r = 5;
-        Player player = (Player) getOwner();
+        Player player = getOwner() instanceof Player owner ? owner : null;
         int maxSize = Vortex.getItems().size()-ConfigHandler.vortexReduction.get();
         if(player == null) {
-            discard();
-            kill();
+            // The owner left the game or the dimension: keep the collected items and wait.
+            tickCount--;
             return;
         }
         if(tickCount <= 2 && !getCommandSenderWorld().isClientSide)
@@ -112,6 +131,7 @@ public class VortexEntity extends Projectile {
                     kill();
                     if(frags > 0)
                         VPUtil.giveStack(new ItemStack(ModItems.STELLAR.get(),frags),player);
+                    return;
                 }
             }
         }

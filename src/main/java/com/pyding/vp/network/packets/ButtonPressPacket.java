@@ -1,10 +1,12 @@
 package com.pyding.vp.network.packets;
 
+import com.pyding.vp.util.ForgeCompat;
 import com.pyding.vp.VestigesOfThePresent;
 import com.pyding.vp.item.CelestialMirror;
 import com.pyding.vp.item.ModItems;
 import com.pyding.vp.item.MysteryChest;
 import com.pyding.vp.item.VipActivator;
+import com.pyding.vp.item.vestiges.Ball;
 import com.pyding.vp.network.PacketHandler;
 import com.pyding.vp.util.ConfigHandler;
 import com.pyding.vp.util.VPUtil;
@@ -20,6 +22,7 @@ import java.util.Map;
 import java.util.UUID;
 
 public record ButtonPressPacket(int id) {
+    public static final int BALL_AIR_DASH = 5;
 
     public static void encode(ButtonPressPacket msg, net.minecraft.network.FriendlyByteBuf buf) {
         buf.writeInt(msg.id());
@@ -33,7 +36,7 @@ public record ButtonPressPacket(int id) {
             ServerPlayer player = context.getSender();
             if (player == null) return;
             int msgId = payload.id();
-            if (com.pyding.vp.util.FreezeMechanics.isFullyFrozen(player) && (msgId >= 1 && msgId <= 4 || msgId == 6665242)) return;
+            if (com.pyding.vp.util.FreezeMechanics.isFullyFrozen(player) && (msgId >= 1 && msgId <= BALL_AIR_DASH || msgId == 6665242)) return;
             if (msgId == 6665242) {
                 ItemStack mainHand = player.getMainHandItem();
                 if (mainHand.is(ModItems.MYSTERY_CHEST.get())
@@ -69,6 +72,8 @@ public record ButtonPressPacket(int id) {
                 }
             } else if (msgId >= 1 && msgId <= 4) {
                 player.getPersistentData().putBoolean("VPButton" + msgId, true);
+            } else if (msgId == BALL_AIR_DASH) {
+                Ball.airDash(player);
             }
         });
     }
