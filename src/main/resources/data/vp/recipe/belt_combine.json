@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:smithing_transform",
+  "template": {
+    "item": "vp:belt_of_broken_memories"
+  },
+  "base": {
+    "item": "vp:stellar"
+  },
+  "addition": {
+    "item": "vp:belt_of_broken_memories"
+  },
+  "result": {
+    "id": "vp:belt_of_broken_memories"
+  }
+}

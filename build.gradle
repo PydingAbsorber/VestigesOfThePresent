@@ -1,0 +1,41 @@
+plugins {
+    id 'fabric-loom' version '1.10.5'
+}
+
+group = 'com.pyding.vp'
+version = '1.8.2'
+base { archivesName = 'VestigesOfThePresent-Fabric-1.21.1' }
+
+repositories {
+    maven { url = 'https://maven.blamejared.com'; content { includeGroup 'mezz.jei' } }
+    maven { url = 'https://api.modrinth.com/maven' }
+    maven { url = 'https://maven.ladysnake.org/releases'; content { includeGroup 'org.ladysnake.cardinal-components-api' } }
+}
+
+dependencies {
+    // Loom strips dependency jar-in-jar entries in a development run.
+    implementation 'com.electronwill.night-config:toml:3.8.0'
+    minecraft 'com.mojang:minecraft:1.21.1'
+    mappings loom.officialMojangMappings()
+    // Optional integration, see NoGriefCompat
+    modCompileOnly files('libs/NoGrief-fabric-1.21.1-1.2.0.jar')
+    modImplementation 'net.fabricmc:fabric-loader:0.16.14'
+    modImplementation 'net.fabricmc.fabric-api:fabric-api:0.116.6+1.21.1'
+    modImplementation 'maven.modrinth:forge-config-api-port:N5qzq0XV'
+    modImplementation 'maven.modrinth:trinkets:JagCscwi'
+    modLocalRuntime('mezz.jei:jei-1.21.1-fabric:19.21.2.313') { transitive = false }
+    modImplementation 'org.ladysnake.cardinal-components-api:cardinal-components-base:6.1.1'
+    modImplementation 'org.ladysnake.cardinal-components-api:cardinal-components-entity:6.1.1'
+}
+
+java { toolchain.languageVersion = JavaLanguageVersion.of(21) }
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
+processResources {
+    inputs.property 'version', project.version
+    filesMatching('fabric.mod.json') { expand(version: project.version) }
+}
+
+loom {
+    accessWidenerPath = file('src/main/resources/vp.accesswidener')
+    mixin { defaultRefmapName = 'vp.refmap.json' }
+}

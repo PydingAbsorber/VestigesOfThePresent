@@ -1,0 +1,6 @@
+{
+  "message_id": "vp.snowball",
+  "scaling": "never",
+  "exhaustion": 0.1,
+  "effects": "freezing"
+}

@@ -1,0 +1,17 @@
+{
+  "entities": [
+    "minecraft:player"
+  ],
+  "slots": [
+    "vp/vestige",
+    "vp/earring",
+    "vp/talisman",
+    "vp/feet",
+    "vp/back",
+    "vp/belt",
+    "vp/hands",
+    "vp/necklace",
+    "vp/ring",
+    "vp/curio"
+  ]
+}

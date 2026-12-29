@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "id": "vp",
+  "version": "${version}",
+  "name": "Vestiges of the Present",
+  "description": "Complete challenges from unknown creature!",
+  "authors": ["Pyding"],
+  "license": "All Rights Reserved",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["com.pyding.vp.VestigesOfThePresent"],
+    "client": ["com.pyding.vp.client.ClientEvents"]
+  },
+  "mixins": ["vp.mixins.json"],
+  "accessWidener": "vp.accesswidener",
+  "depends": {
+    "fabricloader": ">=0.16.14",
+    "minecraft": "1.21.1",
+    "java": ">=21",
+    "fabric-api": ">=0.116.6",
+    "forgeconfigapiport": ">=21.1.6",
+    "trinkets": ">=3.10.0",
+    "cardinal-components-base": ">=6.1.1",
+    "cardinal-components-entity": ">=6.1.1"
+  },
+  "suggests": {
+    "ng": ">=1.2.0"
+  }
+}
