@@ -110,6 +110,14 @@ public class ChallengeScreen extends Screen {
         else if(challenge == 12)
             titleComponent = Component.translatable("vp.get." + challenge, Minecraft.getInstance().player.getPersistentData().getIntOr("VPMaxChallenge" + challenge, 0)).append(Component.literal((String)data[1])).withStyle(ChatFormatting.GRAY);
         else titleComponent = Component.translatable("vp.get."+challenge).append(Component.literal((String)data[1])).withStyle(ChatFormatting.GRAY);
+        float scale = (float) (1.5f * ClientConfig.guiScaleChallenge.get());
+        int size = (int) (420*scale);
+        int x = this.width/2 - size/2;
+        int y = this.height/2 - size/2;
+        guiGraphics.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, FRAME, x, y, 0, 0, size, size,size,size);
+        guiGraphics.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, SCROLL, this.width/2 + size/2, this.height/2 - size/6 + 35, 0, 0, size/6, size/6,size/6,size/6);
+
+        // later draws are on top here, so the title goes after the frame
         if(challenge != 9) {
             List<FormattedCharSequence> lines = font.split(titleComponent, this.width / 2);
             for (int lineIndex = 0; lineIndex < lines.size(); lineIndex++) {
@@ -119,13 +127,6 @@ public class ChallengeScreen extends Screen {
                 guiGraphics.text(font, lines.get(lineIndex), textX, textY, VPPortGui.legacyTextColor(ChatFormatting.GOLD.getColor()));
             }
         }
-        float scale = (float) (1.5f * ClientConfig.guiScaleChallenge.get());
-        int size = (int) (420*scale);
-        int x = this.width/2 - size/2;
-        int y = this.height/2 - size/2;
-        guiGraphics.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, FRAME, x, y, 0, 0, size, size,size,size);
-        guiGraphics.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, SCROLL, this.width/2 + size/2, this.height/2 - size/6 + 35, 0, 0, size/6, size/6,size/6,size/6);
-
         int scissorTop = (int) (y+size/5.3);
         int scissorBottom = (int) (scissorTop+size/1.5); //this.height - 70;
         guiGraphics.enableScissor(0, scissorTop, this.width, scissorBottom);
@@ -212,7 +213,8 @@ public class ChallengeScreen extends Screen {
         Font font = Minecraft.getInstance().font;
         int currentX = startX;
         int currentY = startY + (int)(10 * scale);
-        int maxInRow = Math.max(1, (screenWidth - startX - itemSize) / Math.max(1, itemSize + itemSpacing));
+        // the available width comes out negative, only its size matters
+        int maxInRow = Math.max(1, Math.abs((screenWidth - startX - itemSize) / Math.max(1, itemSize + itemSpacing)));
         guiGraphics.text(font, title, startX, startY, VPPortGui.legacyTextColor(color.getColor()));
         for(int i = 0; i < items.size(); i++) {
             ItemStack stack = items.get(i);
@@ -233,7 +235,12 @@ public class ChallengeScreen extends Screen {
                 if(!VPUtil.getNbtS(stack,"EggName").isEmpty())
                     name = VPUtil.filterAndTranslate(VPUtil.getNbtS(stack,"EggName"), color);
                 if (stack.getItem() instanceof SmithingTemplateItem templateItem)
+                    {
                     name = VPUtil.getSmithingDescription(templateItem);
+                    // the game has dropped the name of the Netherite Upgrade, the item itself is called so now
+                    if (name.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents text && !net.minecraft.client.resources.language.I18n.exists(text.getKey()))
+                        name = stack.getHoverName();
+                }
                 else if (stack.has(DataComponents.JUKEBOX_PLAYABLE)) {
                     name = VPUtil.filterAndTranslate(VPUtil.getSong(stack,Minecraft.getInstance().level));
                 }
