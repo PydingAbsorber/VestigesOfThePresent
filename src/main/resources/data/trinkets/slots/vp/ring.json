@@ -1,0 +1,7 @@
+{
+  "amount": 1,
+  "icon": "trinkets:gui/slots/empty",
+  "validator_predicates": [
+    "vp:valid_slot"
+  ]
+}

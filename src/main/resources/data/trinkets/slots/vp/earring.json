@@ -1,0 +1,7 @@
+{
+  "amount": 2,
+  "icon": "vp:slot/earring",
+  "validator_predicates": [
+    "vp:valid_slot"
+  ]
+}

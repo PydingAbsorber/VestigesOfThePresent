@@ -1,0 +1,85 @@
+package com.pyding.vp.client.render;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.math.Axis;
+import com.pyding.vp.entity.winter.WinterGift;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.entity.EntityRenderer;
+import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.resources.ResourceLocation;
+
+public final class WinterGiftRenderer extends EntityRenderer<WinterGift> {
+    private static final ResourceLocation RED = new ResourceLocation("vp", "textures/entity/winter_gift.png");
+    private static final ResourceLocation GREEN = new ResourceLocation("vp", "textures/entity/winter_gift_green.png");
+    private static final ResourceLocation PURPLE = new ResourceLocation("vp", "textures/entity/winter_gift_purple.png");
+    private static final ResourceLocation ORANGE = new ResourceLocation("vp", "textures/entity/winter_gift_orange.png");
+    private static final ResourceLocation BLUE = new ResourceLocation("vp", "textures/entity/winter_gift_blue.png");
+    private static final ResourceLocation CYAN = new ResourceLocation("vp", "textures/entity/winter_gift_cyan.png");
+    private static final float PIXEL = 0.05625F;
+
+    public WinterGiftRenderer(EntityRendererProvider.Context context) {
+        super(context);
+        shadowRadius = 0.4F;
+    }
+
+    @Override public ResourceLocation getTextureLocation(WinterGift entity) {
+        return switch (entity.color()) {
+            case 0x2EB036 -> GREEN;
+            case 0x8C52CC -> PURPLE;
+            case 0xED9121 -> ORANGE;
+            case 0x4F8CFF -> BLUE;
+            case 0x3BC8C8 -> CYAN;
+            default -> RED;
+        };
+    }
+
+    @Override public void render(WinterGift entity, float yaw, float partial, PoseStack poses, MultiBufferSource buffers, int light) {
+        VertexConsumer consumer = buffers.getBuffer(RenderType.entityCutout(getTextureLocation(entity)));
+        float open = entity.opening(partial);
+        float eased = 1 - (1 - open) * (1 - open);
+        poses.pushPose();
+        poses.mulPose(Axis.YP.rotationDegrees((entity.getUUID().hashCode() & 15) * 22.5F));
+        poses.scale(PIXEL, PIXEL, PIXEL);
+        PoseStack.Pose p = poses.last();
+        sides(consumer, p, light, -7, 0, -7, 7, 10, 7, 0, 0, 14, 10);
+        face(consumer,p,light,0,-1,0,32,0,14,14,-7,0,-7,7,0,-7,7,0,7,-7,0,7);
+        face(consumer,p,light,0,1,0,48,0,14,1,-6,1,6,6,1,6,6,1,-6,-6,1,-6);
+        face(consumer,p,light,0,0,-1,48,16,12,9,6,1,6,-6,1,6,-6,10,6,6,10,6);
+        face(consumer,p,light,0,0,1,48,16,12,9,-6,1,-6,6,1,-6,6,10,-6,-6,10,-6);
+        face(consumer,p,light,-1,0,0,48,16,12,9,6,1,-6,6,1,6,6,10,6,6,10,-6);
+        face(consumer,p,light,1,0,0,48,16,12,9,-6,1,6,-6,1,-6,-6,10,-6,-6,10,6);
+        face(consumer,p,light,0,1,0,32,16,14,1,-7,10,7,7,10,7,7,10,6,-7,10,6);
+        face(consumer,p,light,0,1,0,32,16,14,1,-7,10,-6,7,10,-6,7,10,-7,-7,10,-7);
+        face(consumer,p,light,0,1,0,32,16,14,1,-7,10,6,-6,10,6,-6,10,-6,-7,10,-6);
+        face(consumer,p,light,0,1,0,32,16,14,1,6,10,6,7,10,6,7,10,-6,6,10,-6);
+        poses.pushPose();
+        poses.translate(0, 10, -7);
+        poses.mulPose(Axis.XP.rotationDegrees(-105F * eased));
+        p = poses.last();
+        sides(consumer,p,light,-8,0,-1,8,6,15,0,16,16,6);
+        face(consumer,p,light,0,1,0,0,32,16,16,-8,6,15,8,6,15,8,6,-1,-8,6,-1);
+        face(consumer,p,light,0,-1,0,16,32,16,16,-8,0,-1,8,0,-1,8,0,15,-8,0,15);
+        poses.popPose();
+        poses.popPose();
+        super.render(entity, yaw, partial, poses, buffers, light);
+    }
+
+    private static void sides(VertexConsumer c, PoseStack.Pose p, int light, float x, float y, float z, float X, float Y, float Z, int u, int v, int w, int h) {
+        face(c,p,light,0,0,1,u,v,w,h,x,y,Z,X,y,Z,X,Y,Z,x,Y,Z);
+        face(c,p,light,0,0,-1,u,v,w,h,X,y,z,x,y,z,x,Y,z,X,Y,z);
+        face(c,p,light,1,0,0,u,v,w,h,X,y,Z,X,y,z,X,Y,z,X,Y,Z);
+        face(c,p,light,-1,0,0,u,v,w,h,x,y,z,x,y,Z,x,Y,Z,x,Y,z);
+    }
+
+    private static void face(VertexConsumer c, PoseStack.Pose p, int light, float nx, float ny, float nz, int u, int v, int w, int h, float... vertices) {
+        for (int i = 0; i < 4; i++) {
+            c.vertex(p.pose(), vertices[i * 3], vertices[i * 3 + 1], vertices[i * 3 + 2])
+                    .color(255, 255, 255, 255)
+                    .uv((u + (i == 1 || i == 2 ? w : 0)) / 64F, (v + (i < 2 ? h : 0)) / 64F)
+                    .overlayCoords(OverlayTexture.NO_OVERLAY).uv2(light).normal(p.normal(), nx, ny, nz).endVertex();
+        }
+    }
+}

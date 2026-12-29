@@ -1,0 +1,80 @@
+package com.pyding.vp.item;
+
+import com.pyding.vp.VestigesOfThePresent;
+import com.pyding.vp.item.accessories.*;
+import com.pyding.vp.item.vestiges.*;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.world.item.Item;
+import java.util.function.Supplier;
+import com.pyding.vp.fabric.ModRegistry;
+
+public class ModItems {
+    public static final ModRegistry<Item> ITEMS = new ModRegistry<>(net.minecraft.core.registries.BuiltInRegistries.ITEM, VestigesOfThePresent.MODID);
+
+    public static final Supplier<TestItem> LOGO = ITEMS.register("logo", () -> new TestItem(new Item.Properties().stacksTo(1)));
+    public static final Supplier<Anemoculus> ANEMOCULUS = ITEMS.register("anemoculus", Anemoculus::new);
+    public static final Supplier<Crown> CROWN = ITEMS.register("crown", Crown::new);
+    public static final Supplier<Atlas> ATLAS = ITEMS.register("atlas", Atlas::new);
+    public static final Supplier<Killer> KILLER = ITEMS.register("killer", Killer::new);
+    public static final Supplier<MaskOfDemon> MASK = ITEMS.register("mask", MaskOfDemon::new);
+    public static final Supplier<SweetDonut> DONUT = ITEMS.register("donut", SweetDonut::new);
+    public static final Supplier<Mark> MARK = ITEMS.register("mark", Mark::new);
+    public static final Supplier<CatEars> EARS = ITEMS.register("ears", CatEars::new);
+    public static final Supplier<Midas> MIDAS = ITEMS.register("midas", Midas::new);
+    public static final Supplier<Anomaly> ANOMALY = ITEMS.register("anomaly", Anomaly::new);
+    public static final Supplier<Armor> ARMOR = ITEMS.register("armor", Armor::new);
+    public static final Supplier<Book> BOOK = ITEMS.register("book", Book::new);
+    public static final Supplier<Prism> PRISM = ITEMS.register("prism", Prism::new);
+    public static final Supplier<Chaos> CHAOS = ITEMS.register("chaos", Chaos::new);
+    public static final Supplier<Devourer> DEVOURER = ITEMS.register("devourer", Devourer::new);
+    public static final Supplier<Flower> FLOWER = ITEMS.register("flower", Flower::new);
+    public static final Supplier<Catalyst> CATALYST = ITEMS.register("catalyst", Catalyst::new);
+    public static final Supplier<Ball> BALL = ITEMS.register("ball", Ball::new);
+    public static final Supplier<Trigon> TRIGON = ITEMS.register("trigon", Trigon::new);
+    public static final Supplier<SoulBlighter> SOULBLIGHTER = ITEMS.register("soulblighter", SoulBlighter::new);
+    public static final Supplier<Rune> RUNE = ITEMS.register("rune", Rune::new);
+    public static final Supplier<Lyra> LYRA = ITEMS.register("lyra", Lyra::new);
+    public static final Supplier<Pearl> PEARL = ITEMS.register("pearl", Pearl::new);
+    public static final Supplier<Whirlpool> WHIRLPOOL = ITEMS.register("whirlpool", Whirlpool::new);
+    public static final Supplier<Archlinx> ARCHLINX = ITEMS.register("archlinx", Archlinx::new);
+    public static final Supplier<Treasure> TREASURE = ITEMS.register("treasure", Treasure::new);
+    public static final Supplier<Snowflake> SNOWFLAKE = ITEMS.register("snowflake", Snowflake::new);
+    public static final Supplier<FrozenItem> FROZEN_ITEM = ITEMS.register("frozen_item", FrozenItem::new);
+    public static final Supplier<NightmareDevourer> NIGHTMARE_DEVOURER = ITEMS.register("nightmare_devourer", NightmareDevourer::new);
+    public static final Supplier<StellarFragment> STELLAR = ITEMS.register("stellar", () -> new StellarFragment(new Item.Properties().stacksTo(64)));
+    public static final Supplier<Refresher> REFRESHER = ITEMS.register("refresher", () -> new Refresher(new Item.Properties().stacksTo(1)));
+    public static final Supplier<InfiniteRefresher> INFINITE_REFRESHER = ITEMS.register("infinite_refresher", () -> new InfiniteRefresher(new Item.Properties().stacksTo(1)));
+    public static final Supplier<RingOfFallenStar> RING_OF_FALLEN_STAR = ITEMS.register("ring_of_fallen_star", RingOfFallenStar::new);
+    public static final Supplier<EarringOfDeadHopes> EARRING_OF_DEAD_HOPES = ITEMS.register("earring_of_dead_hopes", EarringOfDeadHopes::new);
+    public static final Supplier<NecklaceOfTorturedDreams> NECKLACE_OF_TORTURED_DREAMS = ITEMS.register("necklace_of_tortured_dreams", NecklaceOfTorturedDreams::new);
+    public static final Supplier<BeltOfBrokenMemories> BELT_OF_BROKEN_MEMORIES = ITEMS.register("belt_of_broken_memories", BeltOfBrokenMemories::new);
+    public static final Supplier<RingOfWibest> RING_OF_WIBEST = ITEMS.register("ring_of_wibest", () -> new RingOfWibest());
+    public static final Supplier<Box> BOX = ITEMS.register("box", () -> new Box());
+    public static final Supplier<BoxSaplings> BOX_SAPLINGS = ITEMS.register("box_saplings", () -> new BoxSaplings());
+    public static final Supplier<BoxEggs> BOX_EGGS = ITEMS.register("box_eggs", () -> new BoxEggs());
+    public static final Supplier<MysteryChest> MYSTERY_CHEST = ITEMS.register("mystery_chest", () -> new MysteryChest());
+    public static final Supplier<Vortex> VORTEX = ITEMS.register("vortex", () -> new Vortex());
+    public static final Supplier<EaterEgg> EASTER_EGG = ITEMS.register("easter_egg", () -> new EaterEgg());
+    public static final Supplier<Shard> SHARD = ITEMS.register("shard", () -> new Shard());
+    public static final Supplier<NightmareShard> NIGHTMARESHARD = ITEMS.register("nightmareshard", () -> new NightmareShard());
+    public static final Supplier<HeartyPearl> HEARTY_PEARL = ITEMS.register("hearty_pearl", () -> new HeartyPearl());
+    public static final Supplier<PinkyPearl> PINKY_PEARL = ITEMS.register("pinky_pearl", () -> new PinkyPearl());
+    public static final Supplier<Seashell> SEASHELL = ITEMS.register("seashell", () -> new Seashell());
+    public static final Supplier<Item> BLACKHOLE_ITEM = ITEMS.register("blackhole_item", () -> new Item(new Item.Properties().stacksTo(1)));
+    public static final Supplier<CorruptFragment> CORRUPT_FRAGMENT = ITEMS.register("corrupted_fragment", CorruptFragment::new);
+    public static final Supplier<CorruptItem> CORRUPT_ITEM = ITEMS.register("corrupted_item", CorruptItem::new);
+    public static final Supplier<ChaosOrb> CHAOS_ORB = ITEMS.register("chaos_orb", ChaosOrb::new);
+    public static final Supplier<CelestialMirror> CELESTIAL_MIRROR = ITEMS.register("celestial_mirror", CelestialMirror::new);
+    public static final Supplier<VipActivator> VIPACTIVATOR = ITEMS.register("vip", () -> new VipActivator(new Item.Properties().stacksTo(1)));
+    public static final Supplier<WinterBook> WINTER_BOOK = ITEMS.register("winter_book", WinterBook::new);
+    public static final Supplier<WelcomeBook> WELCOME_BOOK = ITEMS.register("welcome_book", () -> new WelcomeBook(new Item.Properties().stacksTo(1)));
+    public static final Supplier<GuideBook> GUIDE_BOOK = ITEMS.register("guide_book", () -> new GuideBook(new Item.Properties().stacksTo(1)));
+    public static final Supplier<NightmareBook> NIGHTMARE_BOOK = ITEMS.register("nightmare_book", () -> new NightmareBook(new Item.Properties().stacksTo(1)));
+    public static final Supplier<MineralCluster> MINERAL_CLUSTER = ITEMS.register("mineral_cluster", () -> new MineralCluster());
+    public static final Supplier<EventHorizon> EVENT_HORIZON = ITEMS.register("event_horizon", () -> new EventHorizon(new Item.Properties().stacksTo(1)));
+    public static final Supplier<Item> FLIRTY_JELLYFISH = ITEMS.register("flirty_jellyfish", () -> new FlirtyJellyfish(new Item.Properties().stacksTo(16)));
+    public static final Supplier<OysterSummon> OYSTER_SUMMONER = ITEMS.register("hungry_oyster_summoner", () -> new OysterSummon(new Item.Properties().stacksTo(1)));
+    public static final Supplier<SeashellSummon> SEASHELL_SUMMONER = ITEMS.register("silly_seashell_summoner", () -> new SeashellSummon(new Item.Properties().stacksTo(1)));
+
+    public static void register() {}
+}
