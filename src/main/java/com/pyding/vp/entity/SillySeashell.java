@@ -194,7 +194,7 @@ public class SillySeashell extends WaterAnimal {
             getCommandSenderWorld().addFreshEntity(entity);
             if(entity instanceof Monster monster){
                 monster.addEffect(new MobEffectInstance(MobEffects.GLOWING,99999));
-                monster.goalSelector.addGoal(0, new NearestAttackableTargetGoal<>(this, SillySeashell.class, true));
+                monster.goalSelector.addGoal(0, new NearestAttackableTargetGoal<>(monster, SillySeashell.class, true));
                 monster.setTarget(this);
                 monster.setLastHurtByMob(this);
                 if(random.nextDouble() < 0.1 && !VPUtil.isBoss(monster))

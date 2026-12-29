@@ -35,6 +35,7 @@ public class Atlas extends Vestige{
                     PacketHandler.sendToClient(new PlayerFlyPacket(2), serverPlayer);
                 }
                 VPUtil.dealDamage(entity, player, player.damageSources().fall(), VPUtil.scalePower(50,3,player), 2);
+                player.getPersistentData().putInt("VPGravity", Math.min(30, player.getPersistentData().getInt("VPGravity") + SPECIAL_GRAVITY));
                 VPUtil.addRadiance(Atlas.class,VPUtil.getRadianceSpecial(),player);
             }
         }
@@ -42,10 +43,19 @@ public class Atlas extends Vestige{
         super.doSpecial(seconds, player, level, stack);
     }
     int distance = 30;
-    int gravityBonus = 0;
+
+    /** Gravity for every creature hit by the special. */
+    public static final int SPECIAL_GRAVITY = 3;
+
     @Override
     public int setUltimateActive(long seconds, Player player, ItemStack stack) {
-        long gravity = Math.max(30,player.getPersistentData().getInt("VPGravity"));
+        long gravity = Math.min(30,player.getPersistentData().getInt("VPGravity"));
+        if(gravity <= 0){
+            // Without Gravity there is nothing to make a black hole of, so the charge is kept.
+            if(player instanceof ServerPlayer serverPlayer && currentChargeUltimate(stack) > 0)
+                serverPlayer.displayClientMessage(net.minecraft.network.chat.Component.translatable("vp.atlas.empty"), true);
+            return 0;
+        }
         long stellarBonus = 0;
         if(isStellar(stack)){
             double area = VPUtil.abilityAreaMultiplier(player, 0, null) + upcomingUltimateArea(player, stack);
@@ -53,9 +63,8 @@ public class Atlas extends Vestige{
                 stellarBonus++;
             }
         }
-        gravityBonus = (int) stellarBonus;
-        stellarBonus = 1 + stellarBonus/10;
-        return super.setUltimateActive(seconds*stellarBonus+gravity*1000, player, stack);
+        player.getPersistentData().putInt("VPGravityBonus", (int) stellarBonus);
+        return super.setUltimateActive((long) ((seconds+gravity*1000)*(1+stellarBonus/10f)), player, stack);
     }
 
     @Override
@@ -67,11 +76,13 @@ public class Atlas extends Vestige{
             BlackHole blackHole = new BlackHole(serverLevel,player,gravity+1,pos,time);
             blackHole.setPos(pos.getX(),pos.getY(),pos.getZ());
             blackHole.getPersistentData().putDouble("VPAbilityArea", VPUtil.abilityAreaMultiplier(player, 3, stack));
+            if(isStellar(stack))
+                blackHole.getPersistentData().putFloat("VPLife", 1 + player.getPersistentData().getInt("VPGravityBonus") / 10F);
             serverLevel.addFreshEntity(blackHole);
         }
         player.getPersistentData().putInt("VPGravity", 0);
         if(isStellar(stack))
-            player.getPersistentData().putInt("VPGravity", Math.min(30, gravityBonus));
+            player.getPersistentData().putInt("VPGravity", Math.min(30, player.getPersistentData().getInt("VPGravityBonus")));
         super.doUltimate(seconds, player, level, stack);
     }
 

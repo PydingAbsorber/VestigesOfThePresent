@@ -57,7 +57,7 @@ public class CloudEntity extends Projectile {
                     livingEntity.hurtTime = 0;
                     VPUtil.equipmentDurability(5,livingEntity);
                     if(entity instanceof Player owner)
-                        VPUtil.dealDamage(livingEntity,owner,owner.damageSources().indirectMagic(livingEntity,owner),60,2);
+                        VPUtil.dealDamage(livingEntity,owner,owner.damageSources().indirectMagic(livingEntity,owner),VPUtil.scalePower(60f,17,owner),2);
                     else if(entity.getAttributes().hasAttribute(Attributes.ATTACK_DAMAGE))
                         livingEntity.hurt(entity.damageSources().magic(), (float) (entity.getAttribute(Attributes.ATTACK_DAMAGE).getValue()*0.5));
                 }

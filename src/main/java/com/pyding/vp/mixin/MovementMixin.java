@@ -18,7 +18,7 @@ public abstract class MovementMixin {
     @Inject(method = "move", at = @At("HEAD"), cancellable = true)
     private void vp$freezeMovement(net.minecraft.world.entity.MoverType type, Vec3 movement, CallbackInfo ci) {
         if ((Object) this instanceof net.minecraft.world.entity.LivingEntity living &&
-                (com.pyding.vp.util.FreezeMechanics.isFullyFrozen(living) || NightmareFlight.controlsMovement(living))) {
+                (com.pyding.vp.util.FreezeMechanics.isFullyFrozen(living) || com.pyding.vp.item.vestiges.CatEars.isStunned(living) || NightmareFlight.controlsMovement(living))) {
             living.setDeltaMovement(Vec3.ZERO);
             ci.cancel();
         }

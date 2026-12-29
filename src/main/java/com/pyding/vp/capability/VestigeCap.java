@@ -11,14 +11,17 @@ import com.pyding.vp.util.ConfigHandler;
 import com.pyding.vp.util.LeaderboardUtil;
 import com.pyding.vp.util.ServerConfig;
 import com.pyding.vp.util.VPUtil;
+import com.pyding.vp.util.TameChallenge;
+import com.pyding.vp.util.VanillaChallenges;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.effect.MobEffect;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.common.util.INBTSerializable;
@@ -158,21 +161,21 @@ public class VestigeCap implements INBTSerializable<CompoundTag> {
     }
 
     public void addMusic(String musicDisk, Player player){
-        if(VPUtil.notContains(music,musicDisk) && !hasCoolDown(22)) {
+        if(VanillaChallenges.counts(22,musicDisk,player) && VPUtil.notContains(music,musicDisk) && !hasCoolDown(22)) {
             this.music += musicDisk + ",";
             setChallenge(22,player);
         }
     }
 
     public void addTemplate(String template, Player player){
-        if(VPUtil.notContains(templates,template) && !hasCoolDown(21)) {
+        if(VanillaChallenges.counts(21,template,player) && VPUtil.notContains(templates,template) && !hasCoolDown(21)) {
             this.templates += template + ",";
             setChallenge(21,player);
         }
     }
 
     public void addHeadshot(String entity, Player player){
-        if(VPUtil.notContains(headshots,entity) && !hasCoolDown(25)) {
+        if(VanillaChallenges.counts(25,entity,player) && VPUtil.notContains(headshots,entity) && !hasCoolDown(25)) {
             this.headshots += entity + ",";
             setChallenge(25,player);
         }
@@ -183,7 +186,7 @@ public class VestigeCap implements INBTSerializable<CompoundTag> {
     }
 
     public void addSea(String seaElement, Player player){
-        if(VPUtil.notContains(sea,seaElement) && !hasCoolDown(24)) {
+        if(VanillaChallenges.counts(24,seaElement,player) && VPUtil.notContains(sea,seaElement) && !hasCoolDown(24)) {
             this.sea += seaElement + ",";
             setChallenge(24,player);
             if(player.getRandom().nextDouble() < VPUtil.getChance(0.01d,player))
@@ -242,7 +245,7 @@ public class VestigeCap implements INBTSerializable<CompoundTag> {
         if (commonChallenges.isEmpty()) {
             addLore(player,3);
         }
-        if(!commonChallenges.contains(number+"")){
+        if(VPUtil.notContains(commonChallenges,number+"")){
             commonChallenges += number + ",";
             sync(player);
         }
@@ -333,7 +336,7 @@ public class VestigeCap implements INBTSerializable<CompoundTag> {
                 LeaderboardUtil.addChallenge(player, vp, password);*/
             if(new Random().nextDouble() < VPUtil.getChance(ConfigHandler.mysteryChestChallengeChance.get(),player)){
                 ItemStack chest = new ItemStack(ModItems.MYSTERY_CHEST.get(),1 + new Random().nextInt(9));
-                VPUtil.setNbt(stack,"VPOpen",0);
+                VPUtil.setNbt(chest,"VPOpen",0);
                 VPUtil.giveStack(chest,player);
             }
         }
@@ -378,7 +381,7 @@ public class VestigeCap implements INBTSerializable<CompoundTag> {
         return this.goldenItems;
     }
     public void addGold(String gold, Player player){
-        if(VPUtil.notContains(goldenItems,gold)) {
+        if(VanillaChallenges.counts(9,gold,player) && VPUtil.notContains(goldenItems,gold)) {
             this.goldenItems += gold + ",";
             sync(player);
         }
@@ -408,14 +411,14 @@ public class VestigeCap implements INBTSerializable<CompoundTag> {
         return friends;
     }
     public void addCat(String cat, Player player){
-        if(VPUtil.notContains(cats,cat) && !hasCoolDown(8)) {
+        if(VanillaChallenges.counts(8,cat,player) && VPUtil.notContains(cats,cat) && !hasCoolDown(8)) {
             this.cats += cat + ",";
             setChallenge(8,player);
         }
     }
 
     public void addEffect(String effect, Player player){
-        if(VPUtil.notContains(effects,effect) && !hasCoolDown(17)) {
+        if(VPUtil.isEffectCounted(effect) && VanillaChallenges.counts(17,effect,player) && VPUtil.notContains(effects,effect) && !hasCoolDown(17)) {
             this.effects += effect + ",";
             setChallenge(17,player);
         }
@@ -425,7 +428,7 @@ public class VestigeCap implements INBTSerializable<CompoundTag> {
         if(key != null) {
             //String biomeName = key.toDebugFileName();
             String biomeName = key.getPath();
-            if (VPUtil.notContains(biomesFound,biomeName) && !hasCoolDown(3)) {
+            if ((!VanillaChallenges.enabled(player) || VanillaChallenges.isVanillaBiome(key)) && VPUtil.notContains(biomesFound,biomeName) && !hasCoolDown(3)) {
                 this.biomesFound += biomeName + ",";
                 setChallenge(3, player);
             }
@@ -433,35 +436,35 @@ public class VestigeCap implements INBTSerializable<CompoundTag> {
     }
 
     public void addFlower(String flower, Player player){
-        if(VPUtil.notContains(flowers,flower) && !hasCoolDown(16)) {
+        if(VanillaChallenges.counts(16,flower,player) && VPUtil.notContains(flowers,flower) && !hasCoolDown(16)) {
             this.flowers += flower + ",";
             setChallenge(16, player);
         }
     }
 
     public void addCreatureKilledAir(String name, Player player){
-        if(VPUtil.notContains(creaturesKilledAir,name) && !hasCoolDown(1)) {
+        if(VanillaChallenges.counts(1,name,player) && VPUtil.notContains(creaturesKilledAir,name) && !hasCoolDown(1)) {
             this.creaturesKilledAir += name + ",";
             setChallenge(1,player);
         }
     }
 
     public void addDamageDie(String damage, Player player){
-        if(VPUtil.notContains(damageDie,damage) && !hasCoolDown(11)) {
+        if(VanillaChallenges.counts(11,damage,player) && VPUtil.notContains(damageDie,damage) && !hasCoolDown(11)) {
             this.damageDie += damage + ",";
             setChallenge(11,player);
         }
     }
 
     public void addrareItems(String item, Player player){
-        if (VPUtil.notContains(rareItems,item) && !hasCoolDown(13)) {
+        if (VanillaChallenges.counts(13,item,player) && VPUtil.notContains(rareItems,item) && !hasCoolDown(13)) {
             this.rareItems += item + ",";
             setChallenge(13, player);
         }
     }
 
     public void addMonsterKill(String monster, Player player){
-        if(VPUtil.notContains(monstersKilled,monster) && !hasCoolDown(2)) {
+        if(VanillaChallenges.counts(2,monster,player) && VPUtil.notContains(monstersKilled,monster) && !hasCoolDown(2)) {
             this.monstersKilled += monster + ",";
             setChallenge(2,player);
         }
@@ -482,7 +485,7 @@ public class VestigeCap implements INBTSerializable<CompoundTag> {
     }
 
     public void addBossKill(String monster, Player player){
-        if(VPUtil.notContains(bosses,monster) && !hasCoolDown(15)) {
+        if(VanillaChallenges.counts(15,monster,player) && VPUtil.notContains(bosses,monster) && !hasCoolDown(15)) {
             this.bosses += monster + ",";
             setChallenge(15,player);
         }
@@ -517,14 +520,14 @@ public class VestigeCap implements INBTSerializable<CompoundTag> {
     }
 
     public void addMobTame(String mob, Player player){
-        if(VPUtil.notContains(mobsTamed,mob) && !hasCoolDown(20)) {
+        if(TameChallenge.counts(mob) && VanillaChallenges.counts(20,mob,player) && VPUtil.notContains(mobsTamed,mob) && !hasCoolDown(20)) {
             this.mobsTamed += mob + ",";
             setChallenge(20,player);
         }
     }
 
     public void addFood(String food, Player player){
-        if(VPUtil.notContains(foodEaten,food) && !hasCoolDown(6)) {
+        if(VanillaChallenges.counts(6,food,player) && VPUtil.notContains(foodEaten,food) && !hasCoolDown(6)) {
             this.foodEaten += food + ",";
             setChallenge(6,player);
         }
@@ -637,6 +640,7 @@ public class VestigeCap implements INBTSerializable<CompoundTag> {
         biomesFound = "";
         rareItems = "";
         damageDie = "";
+        creaturesKilledAir = "";
         coolDowned = "";
         foodEaten = "";
         loreComplete = "";
@@ -676,131 +680,126 @@ public class VestigeCap implements INBTSerializable<CompoundTag> {
             return com.pyding.vp.entity.winter.WinterRules.challengeMaximum(reduce, ServerConfig.reduceChallengesPercent.get());
         }
         //boolean leaderboard = LeaderboardUtil.isLeaderboardsActive(player);
-        if(ServerConfig.reduceChallengesPercent.get()){
-            float reduce = 1 - ((float)ServerConfig.getChallengeReduceByNumber(number)/100);
-            /*if(leaderboard && reduce < 0.9)
-                reduce = 0.9f;*/
-            switch (number) {
-                case 1:
-                    return (int) ((float) VPUtil.getEntitiesList().size() / 10 * reduce);
-                case 2:
-                    return (int) (VPUtil.monsterList.size() * reduce);
-                case 3:
-                    return (int) (VPUtil.getBiomes().size() * reduce);
-                case 4:
-                    return (int) (100 * reduce);
-                case 5:
-                    return (int) (100 * reduce);
-                case 6:
-                    return (int) (VPUtil.getEdibleItems().size() * reduce);
-                case 7:
-                    return (int) (15 * reduce);
-                case 8:
-                    return (int) (11 * reduce);
-                case 9:
-                    return (int) (8 * reduce);
-                case 10:
-                    return (int) (20 * reduce);
-                case 11:
-                    return (int) (VPUtil.getDamageKinds().size() * reduce);
-                case 12:
-                    return (int) (10 * reduce);
-                case 13:
-                    return (int) ((float) VPUtil.hashRares.size() * reduce);
-                case 14:
-                    return (int) (6 * reduce);
-                case 15:
-                    return (int) (VPUtil.bossList.size() * reduce);
-                case 16:
-                    return (int) (VPUtil.getFlowers().size() * reduce);
-                case 17:
-                    return (int) (VPUtil.getEffects().size() * reduce);
-                case 18:
-                    return (int) (20 * reduce);
-                case 19:
-                    return (int) (1000000 * reduce);
-                case 20:
-                    return (int) (VPUtil.getEntitiesListOfType(MobCategory.CREATURE).size() * reduce);
-                case 21:
-                    return (int) (VPUtil.getTemplates().size() * reduce);
-                case 22:
-                    return (int) (VPUtil.getMusicDisks().size() * reduce);
-                case 23:
-                    return (int) (8 * reduce);
-                case 24:
-                    return (int) (VPUtil.getSeaSize() * reduce);
-                case 25:
-                    return (int) ((float)Math.min(VPUtil.monsterList.size(),(10 + VPUtil.monsterList.size() / 5)) * reduce);
-                case 26:
-                    return (int) (VPUtil.getOres().size() * reduce);
-            }
-        } else {
-            int reduce = ServerConfig.getChallengeReduceByNumber(number);
-            /*if(leaderboard && reduce > 3)
-                reduce = 3;*/
-            switch (number) {
-                case 1:
-                    return VPUtil.getEntitiesList().size() / 10 - reduce;
-                case 2:
-                    return VPUtil.monsterList.size() - reduce;
-                case 3:
-                    return VPUtil.getBiomes().size() - reduce;
-                case 4:
-                    return 100 - reduce;
-                case 5:
-                    return 100 - reduce;
-                case 6:
-                    return VPUtil.getEdibleItems().size() - reduce;
-                case 7:
-                    return 15 - reduce;
-                case 8:
-                    return 11 - reduce;
-                case 9:
-                    return 8 - reduce;
-                case 10:
-                    return 20 - reduce;
-                case 11:
-                    return VPUtil.getDamageKinds().size() - reduce;
-                case 12:
-                    return 10 - reduce;
-                case 13:
-                    return (int) ((float) VPUtil.hashRares.size() - reduce);
-                case 14:
-                    return 6 - reduce;
-                case 15:
-                    return VPUtil.bossList.size() - reduce;
-                case 16:
-                    return VPUtil.getFlowers().size() - reduce;
-                case 17:
-                    return VPUtil.getEffects().size() - reduce;
-                case 18:
-                    return 20 - reduce;
-                case 19:
-                    return 1000000 - reduce;
-                case 20:
-                    return VPUtil.getEntitiesListOfType(MobCategory.CREATURE).size() - reduce;
-                case 21:
-                    return VPUtil.getTemplates().size() - reduce;
-                case 22:
-                    return VPUtil.getMusicDisks().size() - reduce;
-                case 23:
-                    return 8 - reduce;
-                case 24:
-                    return VPUtil.getSeaSize() - reduce;
-                case 25:
-                    return (int) ((float)Math.min(VPUtil.monsterList.size(),(10 + VPUtil.monsterList.size() / 5)) - reduce);
-                case 26:
-                    return (VPUtil.getOres().size() - reduce);
-            }
-        }
-        return  0;
+        return reduceMaximum(baseMaximum(number), ServerConfig.getChallengeReduceByNumber(number), ServerConfig.reduceChallengesPercent.get());
+    }
+
+    static int reduceMaximum(double base, int reduce, boolean percent){
+        if(!percent)
+            return (int) base - reduce;
+        if(reduce >= 100)
+            return 0;
+        int maximum = (int) (base * (100 - reduce) / 100);
+        // Rounding down to 0 would make the challenge impossible to complete.
+        return base >= 1 ? Math.max(1, maximum) : maximum;
+    }
+
+    private static double baseMaximum(int number){
+        return switch (number) {
+            case 1 -> entities(1, VPUtil.getEntitiesList()) / 10d;
+            case 2 -> entities(2, VPUtil.monsterList);
+            case 3 -> ServerConfig.vanillaChallenges.get()
+                    ? VPUtil.getBiomes().stream().filter(VanillaChallenges::isVanillaBiome).count() : VPUtil.getBiomes().size();
+            case 4, 5 -> 100;
+            case 6 -> VanillaChallenges.count(6, VPUtil.getEdibleItems());
+            case 7 -> 15;
+            case 8 -> 11;
+            case 9 -> 8;
+            case 10, 18 -> 20;
+            case 11 -> VanillaChallenges.count(11, VPUtil.getDamageKinds());
+            case 12 -> 10;
+            case 13 -> VanillaChallenges.count(13, VPUtil.hashRares.stream().map(Item::getDescriptionId).toList());
+            case 14 -> 6;
+            case 15 -> entities(15, VPUtil.bossList);
+            case 16 -> VanillaChallenges.count(16, VPUtil.getFlowers());
+            case 17 -> VanillaChallenges.count(17, VPUtil.getEffects().stream().map(MobEffect::getDescriptionId).toList());
+            case 19 -> 1000000;
+            case 20 -> entities(20, TameChallenge.getTypes());
+            case 21 -> VanillaChallenges.count(21, VPUtil.getTemplates());
+            case 22 -> VanillaChallenges.count(22, VPUtil.getMusicDisks());
+            case 23 -> 8;
+            case 24 -> VPUtil.getSeaSize() - VPUtil.getSeaList().size() + VanillaChallenges.count(24, VPUtil.getSeaList());
+            case 25 -> Math.min(entities(25, VPUtil.monsterList), 10 + entities(25, VPUtil.monsterList) / 5);
+            case 26 -> VanillaChallenges.count(26, VPUtil.getOres());
+            default -> 0;
+        };
+    }
+
+    private static int entities(int number, List<EntityType<?>> types){
+        return VanillaChallenges.count(number, types.stream().map(EntityType::getDescriptionId).toList());
+    }
+
+    /** Drops progress made with modded elements after the vanilla mode was turned on. */
+    private void pruneToVanilla(){
+        creaturesKilledAir = pruneToVanilla(1, creaturesKilledAir);
+        monstersKilled = pruneToVanilla(2, monstersKilled);
+        biomesFound = pruneToVanilla(3, biomesFound);
+        foodEaten = pruneToVanilla(6, foodEaten);
+        cats = pruneToVanilla(8, cats);
+        goldenItems = VanillaChallenges.prune(9, goldenItems);
+        damageDie = pruneToVanilla(11, damageDie);
+        rareItems = pruneToVanilla(13, rareItems);
+        bosses = pruneToVanilla(15, bosses);
+        flowers = pruneToVanilla(16, flowers);
+        effects = pruneToVanilla(17, effects);
+        mobsTamed = pruneToVanilla(20, mobsTamed);
+        templates = pruneToVanilla(21, templates);
+        music = pruneToVanilla(22, music);
+        sea = pruneToVanilla(24, sea);
+        headshots = pruneToVanilla(25, headshots);
+        ores = pruneToVanilla(26, ores);
+        if(!VanillaChallenges.isVanilla(14, randomEntity))
+            randomEntity = VPUtil.getRandomEntity().getDescriptionId();
+    }
+
+    private String pruneToVanilla(int number, String collected){
+        String kept = VanillaChallenges.prune(number, collected);
+        int removed = count(collected) - count(kept);
+        challenges[number-1] = Math.max(0, challenges[number-1] - removed);
+        return kept;
+    }
+
+    /** Before the challenge was about taming it also counted peaceful mobs, which now would exceed the maximum. */
+    private boolean pruneTamed(){
+        StringBuilder kept = new StringBuilder();
+        for(String mob: mobsTamed.split(","))
+            if(TameChallenge.counts(mob)) kept.append(mob).append(",");
+        int removed = count(mobsTamed) - count(kept.toString());
+        if(removed <= 0) return false;
+        mobsTamed = kept.toString();
+        challenges[19] = Math.max(0, challenges[19] - removed);
+        return true;
+    }
+
+    /** Drops the effects that were collected before they got into the blacklist. */
+    private boolean pruneEffects(){
+        StringBuilder kept = new StringBuilder();
+        for(String effect: effects.split(","))
+            if(VPUtil.isEffectCounted(effect)) kept.append(effect).append(",");
+        int removed = count(effects) - count(kept.toString());
+        if(removed <= 0) return false;
+        effects = kept.toString();
+        challenges[16] = Math.max(0, challenges[16] - removed);
+        return true;
+    }
+
+    private static int count(String list){
+        return list.isEmpty() ? 0 : list.split(",").length;
     }
 
     public static void initMaximum(Player player){
         Level level = player.getCommandSenderWorld();
         VPUtil.initMonstersAndBosses(player);
+        TameChallenge.init(player);
         VPUtil.initBiomes(player,level);
         VPUtil.initBuckets();
+        VestigeCap cap = VPUtil.getCap(player);
+        boolean pruned = cap.pruneTamed() | cap.pruneEffects();
+        if(VanillaChallenges.update(player) || pruned){
+            if(VanillaChallenges.enabled(player))
+                cap.pruneToVanilla();
+            VPUtil.resync(cap, player);
+            cap.sync(player);
+        }
         for(int i = 1; i < totalVestiges+1; i++) {
             player.getPersistentData().putInt("VPMaxChallenge"+i,getMaximum(i,player));
         }
@@ -1004,6 +1003,11 @@ public class VestigeCap implements INBTSerializable<CompoundTag> {
     }
 
     private static final Map<ServerPlayer, CompoundTag> LAST_CAP_SYNC = new WeakHashMap<>();
+
+    /** The client drops its copy on respawn and dimension change, so the next sync must not be skipped. */
+    public static void forgetSync(ServerPlayer player) {
+        LAST_CAP_SYNC.remove(player);
+    }
 
     public void sync(Player player) {
         if (!(player instanceof ServerPlayer serverPlayer)) return;
@@ -1274,7 +1278,7 @@ public class VestigeCap implements INBTSerializable<CompoundTag> {
                     LeaderboardUtil.addChallenge(player, 666, password);*/
                 if(new Random().nextDouble() < VPUtil.getChance(ConfigHandler.mysteryChestChallengeChance.get(),player)){
                     ItemStack chest = new ItemStack(ModItems.MYSTERY_CHEST.get(),1 + new Random().nextInt(63));
-                    VPUtil.setNbt(stack,"VPOpen",0);
+                    VPUtil.setNbt(chest,"VPOpen",0);
                     VPUtil.giveStack(chest,player);
                 }
             }
@@ -1292,8 +1296,11 @@ public class VestigeCap implements INBTSerializable<CompoundTag> {
     }
 
     public void addOre(String block, Player player){
-        if(VPUtil.notContains(ores,block)){
+        if(VanillaChallenges.counts(26,block,player) && VPUtil.notContains(ores,block) && !hasCoolDown(26)){
             ores += block + ",";
+            int mined = ores.split(",").length;
+            if(getChallenge(26) < mined-1)
+                setChallenge(26,mined-1,player);
             setChallenge(26,player);
         }
     }

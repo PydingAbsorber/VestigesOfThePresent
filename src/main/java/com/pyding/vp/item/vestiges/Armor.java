@@ -28,12 +28,20 @@ public class Armor extends Vestige{
         super.dataInit(11, ChatFormatting.RED, 4, 10, 1, 60, 60, 25, true, stack);
     }
 
-    public HashMap<UUID,HashMap<TagKey<DamageType>,Integer>> damageSources = new HashMap<>();
+    public java.util.Map<UUID,java.util.Map<TagKey<DamageType>,Integer>> damageSources = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** Damage without a known tag (a hit of a mob, a cactus) is remembered by its own type. */
+    private static java.util.List<TagKey<DamageType>> getAdaptTypes(DamageSource source){
+        java.util.List<TagKey<DamageType>> types = VPUtil.getTypes(source);
+        if(types.isEmpty())
+            source.typeHolder().unwrapKey().map(key -> key.location()).ifPresent(id -> types.add(TagKey.create(net.minecraft.core.registries.Registries.DAMAGE_TYPE, id)));
+        return types;
+    }
 
     public int getAbsorbPercent(DamageSource source, UUID uuid){
-        for(TagKey<DamageType> type: VPUtil.getTypes(source)) {
+        for(TagKey<DamageType> type: getAdaptTypes(source)) {
             if (!damageSources.containsKey(uuid))
-                damageSources.put(uuid, new HashMap<>());
+                damageSources.put(uuid, new java.util.concurrent.ConcurrentHashMap<>());
             if (!damageSources.get(uuid).containsKey(type))
                 damageSources.get(uuid).put(type, 0);
             return damageSources.get(uuid).get(type);
@@ -42,9 +50,9 @@ public class Armor extends Vestige{
     }
 
     public void increaseAbsorb(DamageSource source, UUID uuid){
-        for(TagKey<DamageType> type: VPUtil.getTypes(source)) {
+        for(TagKey<DamageType> type: getAdaptTypes(source)) {
             if (!damageSources.containsKey(uuid))
-                damageSources.put(uuid, new HashMap<>());
+                damageSources.put(uuid, new java.util.concurrent.ConcurrentHashMap<>());
             if (!damageSources.get(uuid).containsKey(type))
                 damageSources.get(uuid).put(type, 0);
             damageSources.get(uuid).put(type, Math.min(90, damageSources.get(uuid).get(type) + 5));
@@ -53,7 +61,7 @@ public class Armor extends Vestige{
 
     public void clearDamage(UUID uuid){
         if(!damageSources.containsKey(uuid))
-            damageSources.put(uuid,new HashMap<>());
+            damageSources.put(uuid, new java.util.concurrent.ConcurrentHashMap<>());
         for(TagKey<DamageType> type: damageSources.get(uuid).keySet()){
             damageSources.get(uuid).put(type,0);
         }
@@ -74,9 +82,9 @@ public class Armor extends Vestige{
             }
         }
         player.hurt(player.damageSources().cactus(),VPUtil.scalePower(VPUtil.getAttack(player,true)*(0.3f + debuffCount),11,player));
-        VPUtil.setHealDebt(player,VPUtil.scalePower(VPUtil.getHealDebt(player)+((debuffCount+4)/4*player.getMaxHealth()*0.4f),11,player));
+        VPUtil.setHealDebt(player,VPUtil.getHealDebt(player)+VPUtil.scalePower((debuffCount+4)/4*player.getMaxHealth()*0.4f,11,player));
         if(VPUtil.getHealDebt(player) > player.getMaxHealth()*6) {
-            VPUtil.setNbt(stack,"VPArmor", VPUtil.scalePower(getPain(stack) + 40,11,player));
+            VPUtil.setNbt(stack,"VPArmor", getPain(stack) + VPUtil.scalePower(40f,11,player));
             VPUtil.addShield(player,VPUtil.scalePower(VPUtil.getNbtF(stack, "VPArmor")*0.1f,11,player),true);
         }
         VPUtil.spawnParticles(player, ParticleTypes.CRIMSON_SPORE,3,1,0,-0.1,0,0,false);

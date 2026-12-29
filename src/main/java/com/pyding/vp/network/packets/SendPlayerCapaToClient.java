@@ -43,11 +43,9 @@ public record SendPlayerCapaToClient(CompoundTag tag) implements CustomPacketPay
         public static void handle(CompoundTag tag) {
             Player player = Minecraft.getInstance().player;
             if (player != null) {
-                if (player.hasData(VestigeCapProvider.PLAYER_DATA)) {
-                    var cap = player.getData(VestigeCapProvider.PLAYER_DATA);
-                    cap.deserializeNBT(player.registryAccess(), tag);
-                    VPUtil.updatePowerList(player);
-                }
+                var cap = player.getData(VestigeCapProvider.PLAYER_DATA);
+                cap.deserializeNBT(player.registryAccess(), tag);
+                VPUtil.updatePowerList(player);
             }
         }
     }

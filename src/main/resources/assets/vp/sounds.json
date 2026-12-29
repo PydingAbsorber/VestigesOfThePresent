@@ -164,6 +164,37 @@
       "vp:overshield_break"
     ]
   },
+  "ball_strike": {
+    "sounds": [
+      "vp:ball_strike1",
+      "vp:ball_strike2",
+      "vp:ball_strike3"
+    ]
+  },
+  "ball_crackle": {
+    "sounds": [
+      "vp:ball_crackle1",
+      "vp:ball_crackle2"
+    ]
+  },
+  "cat_slash": {
+    "sounds": [
+      "vp:cat_slash1",
+      "vp:cat_slash2",
+      "vp:cat_slash3"
+    ]
+  },
+  "cat_bloodloss": {
+    "sounds": [
+      "vp:cat_bloodloss"
+    ]
+  },
+  "cat_gallop": {
+    "sounds": [
+      "vp:cat_gallop1",
+      "vp:cat_gallop2"
+    ]
+  },
   "bolt": {
     "sounds": [
       "vp:bolt"
@@ -287,11 +318,6 @@
   "lyresong4": {
     "sounds": [
       "vp:lyresong4"
-    ]
-  },
-  "lyresong5": {
-    "sounds": [
-      "vp:lyresong5"
     ]
   },
   "lyre1": {
@@ -432,6 +458,19 @@
   "vestige_gui_button": {
     "sounds": [
       "vp:vestige_gui_button"
+    ]
+  },
+  "drop_mirror": {
+    "sounds": [
+      "vp:drop_mirror"
+    ]
+  },
+  "lyresong5": {
+    "sounds": [
+      "vp:lyresong1",
+      "vp:lyresong2",
+      "vp:lyresong3",
+      "vp:lyresong4"
     ]
   }
 }

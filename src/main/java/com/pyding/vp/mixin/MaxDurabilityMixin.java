@@ -24,15 +24,15 @@ import java.util.function.Consumer;
 @Mixin(value = ItemStack.class)
 public abstract class MaxDurabilityMixin {
 
-    @Inject(method = "hurtAndBreak", at = @At("HEAD"), cancellable = true)
-    public void onHurtAndBreak(int amount, ServerLevel level, @Nullable ServerPlayer player, Consumer<Item> onBreak, CallbackInfo ci) {
+    @Inject(method = "hurtAndBreak(ILnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/entity/LivingEntity;Ljava/util/function/Consumer;)V", at = @At("HEAD"), cancellable = true)
+    public void onHurtAndBreak(int amount, ServerLevel level, @Nullable net.minecraft.world.entity.LivingEntity owner, Consumer<Item> onBreak, CallbackInfo ci) {
         ItemStack self = (ItemStack) (Object) this;
         CustomData customData = self.get(DataComponents.CUSTOM_DATA);
         if (customData != null && customData.copyTag().getBoolean("VPUnbreak")) {
             ci.cancel();
             return;
         }
-        if (player != null && VPUtil.hasVestige(ModItems.RUNE.get(), player)) {
+        if (owner instanceof ServerPlayer player && VPUtil.hasVestige(ModItems.RUNE.get(), player)) {
             ItemStack stack = VPUtil.getVestigeStack(Rune.class, player);
             if (stack.getItem() instanceof Rune rune) {
                 if (rune.isUltimateActive(stack)) {

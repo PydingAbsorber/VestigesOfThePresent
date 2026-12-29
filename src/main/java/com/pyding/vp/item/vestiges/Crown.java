@@ -28,8 +28,8 @@ public class Crown extends Vestige{
             entity.getPersistentData().putBoolean("VPCrownHit",true);
             entity.getPersistentData().putBoolean("VPCrownHitDeath",true);
             float shields = VPUtil.getShield(player);
-            if(VPUtil.canResurrect(entity) && shields > 1000*10 && isStellar(stack)){
-                VPUtil.dealParagonDamage(entity,player,VPUtil.scalePower((shields*0.1f)/1000f,2,player),2,true);
+            if(!VPUtil.canResurrect(entity) && shields > 1000*10 && isStellar(stack)){
+                VPUtil.dealParagonDamage(entity,player,VPUtil.scalePower(Math.min(1000,(shields*0.1f)/1000f),2,player),2,true);
                 player.getPersistentData().putFloat("VPShield",shields*0.9f);
             }
             VPUtil.adaptiveDamageHurt(entity,player,VPUtil.scalePower(300,2,player));

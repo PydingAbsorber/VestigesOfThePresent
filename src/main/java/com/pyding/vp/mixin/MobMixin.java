@@ -17,6 +17,13 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(value = Mob.class)
 public abstract class MobMixin {
 
+    /** Stunned by the claws of the Cat Ears. */
+    @Inject(method = "serverAiStep", at = @At("HEAD"), cancellable = true)
+    private void vp$stun(CallbackInfo ci) {
+        if (com.pyding.vp.item.vestiges.CatEars.isStunned((Mob) (Object) this))
+            ci.cancel();
+    }
+
     @Inject(method = "setTarget",at = @At("HEAD"),cancellable = true, require = 1)
     private void setTargetMixin(LivingEntity livingEntity, CallbackInfo ci){
         if(livingEntity instanceof Player player && player.getPersistentData().hasUUID("VPSlave") && VPUtil.hasVestige(ModItems.SOULBLIGHTER.get(),player)

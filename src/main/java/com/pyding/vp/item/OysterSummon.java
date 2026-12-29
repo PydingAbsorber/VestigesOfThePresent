@@ -23,6 +23,8 @@ public class OysterSummon extends Item {
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
+        if(level.isClientSide)
+            return super.use(level,player,hand);
         Random random = new Random();
         HungryOyster oyster = new HungryOyster(ModEntities.OYSTER.get(),level);
         oyster.setPos(player.getX(),player.getY(),player.getZ());

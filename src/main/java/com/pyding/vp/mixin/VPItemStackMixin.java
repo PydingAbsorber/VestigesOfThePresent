@@ -5,6 +5,7 @@ import com.pyding.vp.item.MysteryChest;
 import com.pyding.vp.item.StellarFragment;
 import com.pyding.vp.item.vestiges.Vestige;
 import com.pyding.vp.util.GradientUtil;
+import com.pyding.vp.util.VPUtil;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import org.spongepowered.asm.mixin.Mixin;
@@ -14,6 +15,11 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(value = ItemStack.class)
 public abstract class VPItemStackMixin {
+
+    @Inject(method = "inventoryTick", at = @At("HEAD"), require = 1)
+    private void vp$restoreBookCurse(net.minecraft.world.level.Level level, net.minecraft.world.entity.Entity owner, int slot, boolean selected, org.spongepowered.asm.mixin.injection.callback.CallbackInfo ci) {
+        if (!level.isClientSide) VPUtil.restoreBookEnchantments((ItemStack)(Object)this, level.registryAccess(), System.currentTimeMillis(), owner.getPersistentData().getLong("VPEnchant"));
+    }
 
 
     @Inject(method = "getHoverName",at = @At("HEAD"),cancellable = true, require = 1)

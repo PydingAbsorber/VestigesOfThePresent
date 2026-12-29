@@ -65,7 +65,7 @@ public class SoulBlighter extends Vestige{
                     VPUtil.dealDamage(entity, player, player.damageSources().magic(), VPUtil.scalePower(125 + price,20,player), 2);
                     VPUtil.addRadiance(SoulBlighter.class,VPUtil.getRadianceSpecial(),player);
                     VPUtil.setNbt(stack,"VPSoulPool", VPUtil.getNbtF(stack, "VPSoulPool") - price);
-                    VPUtil.modifySoulIntegrity(entity, player, (int) -price);
+                    VPUtil.modifySoulIntegrity(entity, player, (int) -VPUtil.scalePower(20 + price,20,player));
                 }
             }
             entity.getPersistentData().putLong("VPAstral", System.currentTimeMillis() + specialMaxTime(stack));
@@ -95,14 +95,9 @@ public class SoulBlighter extends Vestige{
                     level.addFreshEntity(entity);
                 }
             });
-            if (isStellar(stack)) {
-                var hpBoostId = ResourceLocation.fromNamespaceAndPath("vp", "soulblighter_hp_boost");
-                var healthAttr = player.getAttribute(Attributes.MAX_HEALTH);
-                if (healthAttr != null) {
-                    healthAttr.removeModifier(hpBoostId);
-                }
+            removeHealthBoost(player);
+            if (isStellar(stack))
                 player.setHealth(player.getMaxHealth());
-            }
         } else {
             VPUtil.setHealDebt(player, VPUtil.getHealDebt(player) + player.getMaxHealth() * 20);
             for (LivingEntity entity : VPUtil.abilityRay(player,4,30,true,3,stack)) {
@@ -110,7 +105,7 @@ public class SoulBlighter extends Vestige{
                         !(entity.getPersistentData().hasUUID("VPPlayer") && entity.getPersistentData().getUUID("VPPlayer").equals(player.getUUID())))
                     continue;
                 double chance = VPUtil.calculateCatchChance(player.getMaxHealth(), entity.getMaxHealth(), entity.getHealth());
-                if (entity.getPersistentData().getLong("VPAstral") > 0) chance *= 2;
+                if (entity.getPersistentData().getLong("VPAstral") > System.currentTimeMillis()) chance *= 2;
                 if (level.random.nextDouble() < VPUtil.getChance(chance, player)
                         || (entity.getPersistentData().hasUUID("VPPlayer") && entity.getPersistentData().getUUID("VPPlayer").equals(player.getUUID()))
                         || player.isCreative()) {
@@ -121,17 +116,17 @@ public class SoulBlighter extends Vestige{
                     VPUtil.setNbt(stack,"VPMaxHealth",entity.getMaxHealth());
                     VPUtil.spawnParticles(player, ParticleTypes.SCULK_SOUL, entity.getX(), entity.getY(), entity.getZ(), 8, 0, -0.5, 0);
                     despawn(entity);
-                    if (isStellar(stack)) {
-                        var hpBoostId = ResourceLocation.fromNamespaceAndPath("vp", "soulblighter_hp_boost");
-                        float amount = 1 + entity.getMaxHealth() * 0.3f;
-                        var modifier = new AttributeModifier(hpBoostId, amount, AttributeModifier.Operation.ADD_VALUE);
-                        player.getAttribute(Attributes.MAX_HEALTH).addTransientModifier(modifier);
-                    }
+                    removeHealthBoost(player);
                 }
                 break;
             }
         }
         super.doUltimate(seconds, player, level, stack);
+    }
+
+    /** The bonus is given back by curioTick while a soul is stored. */
+    private static void removeHealthBoost(Player player) {
+        player.getAttributes().removeAttributeModifiers(VPUtil.createAttributeMap(Attributes.MAX_HEALTH, 0, AttributeModifier.Operation.ADD_VALUE, "vp.soulblighter_hp_boost"));
     }
 
     public static void despawn(LivingEntity livingEntity){
@@ -159,17 +154,15 @@ public class SoulBlighter extends Vestige{
     public void curioTick(SlotContext slotContext, ItemStack stack) {
         Player player = (Player) slotContext.entity();
         if(stack.get(DataComponents.ENTITY_DATA) != null && player.tickCount % 20 == 0){
-            VPUtil.regenOverShield(player, (float) ((VPUtil.getNbtF(stack, "VPMaxHealth")*0.1f) * ConfigHandler.soulBlighterHeal.get()));
-            if(!player.getAttributes().hasModifier(Attributes.MAX_HEALTH, ResourceLocation.fromNamespaceAndPath(VestigesOfThePresent.MODID,"vp.soulblighter_hp_boost"))){
+            VPUtil.regenOverShield(player, VPUtil.scalePower((float) ((VPUtil.getNbtF(stack, "VPMaxHealth")*0.1f) * ConfigHandler.soulBlighterHeal.get()),20,player));
+            if(isStellar(stack) && !player.getAttributes().hasModifier(Attributes.MAX_HEALTH, ResourceLocation.fromNamespaceAndPath(VestigesOfThePresent.MODID,"vp.soulblighter_hp_boost"))){
                 player.getAttributes().addTransientAttributeModifiers(VPUtil.createAttributeMap(Attributes.MAX_HEALTH,VPUtil.scalePower(1+VPUtil.getNbtF(stack, "VPMaxHealth")*0.3f,20,player), AttributeModifier.Operation.ADD_VALUE,"vp.soulblighter_hp_boost"));
             }
         }
-        boolean found = false;
         for (LivingEntity entity: VPUtil.getAbilityEntities(player,50,false,1,stack)){
             if (!entity.getPersistentData().hasUUID("VPPlayer"))
                 continue;
             if(entity.getPersistentData().getUUID("VPPlayer").equals(player.getUUID())){
-                found = true;
                 VPUtil.spawnParticles(player, ParticleTypes.SOUL,entity.getX(),entity.getY(),entity.getZ(),4,0,-0.5,0);
                 boolean walk = true;
                 if(entity instanceof Monster monster){
@@ -179,7 +172,7 @@ public class SoulBlighter extends Vestige{
                     if(monster.getLastAttacker() == player)
                         monster.setLastHurtByPlayer(null);
                     if(monster.getTarget() == player)
-                        ((MobEntityVzlom) monster).setTarget(null);
+                        ((MobEntityVzlom) monster).vpSetTarget(null);
                     monster.targetSelector.getAvailableGoals().removeIf(goal ->
                             goal.getGoal() instanceof NearestAttackableTargetGoal<?> targetGoal &&
                                     ((NearestAttackebleTargetMixinVzlom)targetGoal).getTargetType() == Player.class
@@ -219,19 +212,19 @@ public class SoulBlighter extends Vestige{
                         monster.goalSelector.addGoal(0,goal);*/
 
                     if(player.getLastHurtMob() != null && player.getLastHurtMob() != entity && entity.getAttributes().hasAttribute(Attributes.ATTACK_DAMAGE) && entity.distanceTo(player) < 10){
-                        ((MobEntityVzlom)monster).setTarget(player.getLastHurtMob());
+                        ((MobEntityVzlom)monster).vpSetTarget(player.getLastHurtMob());
                         monster.setLastHurtByMob(player.getLastHurtMob());
                         continue;
                     }
                     else if(player.getLastHurtByMob() != null && entity.getAttributes().hasAttribute(Attributes.ATTACK_DAMAGE) && entity.distanceTo(player) < 10){
-                        ((MobEntityVzlom)monster).setTarget(player.getLastHurtByMob());
+                        ((MobEntityVzlom)monster).vpSetTarget(player.getLastHurtByMob());
                         monster.setLastHurtByMob(player.getLastHurtByMob());
                         continue;
                     }
                     else if(entity.distanceTo(player) < 10){
                         for(LivingEntity livingEntity: VPUtil.getAbilityEntities(player,30,30,30,false,1,stack)) {
                             if(livingEntity != player && livingEntity != entity && (livingEntity instanceof Monster || livingEntity instanceof Player)) {
-                                ((MobEntityVzlom) monster).setTarget(livingEntity);
+                                ((MobEntityVzlom) monster).vpSetTarget(livingEntity);
                                 monster.setLastHurtByMob(livingEntity);
                                 walk = false;
                             }
@@ -277,8 +270,7 @@ public class SoulBlighter extends Vestige{
                 break;
             }
         }
-        if(!found)
-            player.getPersistentData().putUUID("VPSlave",player.getUUID());
+        // The mark stays while the slave is far away or not loaded: its death removes it.
         super.curioTick(slotContext, stack);
     }
 }

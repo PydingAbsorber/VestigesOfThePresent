@@ -34,7 +34,7 @@ public class FrozenItem extends Item implements ICurioItem {
     }
 
     public static boolean canFreeze(ItemStack stack) {
-        return !stack.isEmpty() && !isFrozen(stack)
+        return !stack.isEmpty() && !isFrozen(stack) && !(stack.getItem() instanceof com.pyding.vp.item.vestiges.Snowflake)
                 && (!(stack.getItem() instanceof Vestige) || !Vestige.isTripleStellar(stack));
     }
 

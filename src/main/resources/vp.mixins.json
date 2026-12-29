@@ -5,7 +5,10 @@
   "compatibilityLevel": "JAVA_21",
   "verbose": true,
   "mixins": [
+    "ServerPlayerTeleportMixin",
+    "HealOrHarmMixin",
     "AbstractContainerMixin",
+    "AccessoryQuickMoveMixin",
     "AttributesUnlock",
     "BucketMixin",
     "ConstantValueAccessor",
@@ -38,6 +41,7 @@
     "VPItemStackMixin",
     "VPLivingEntityMixin",
     "VPPlayerMixin",
+    "VillagerMixin",
     "VzlomJopiMixin",
     "DragonPartSizeMixin",
     "DragonPartPositionMixin"
@@ -56,7 +60,8 @@
     "NightmareDragonRendererMixin",
     "EventHorizonItemRendererMixin",
     "WinterCreativeTabsMixin",
-    "DevourerCullingMixin"
+    "DevourerCullingMixin",
+    "BallCameraMixin"
   ],
   "injectors": {
     "defaultRequire": 1

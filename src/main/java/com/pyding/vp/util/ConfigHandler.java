@@ -52,8 +52,7 @@ public class ConfigHandler {
     public static final ModConfigSpec.DoubleValue atlasChance = BUILDER.defineInRange("atlasChance", 0.2d, 0d, 1d);
     public static final ModConfigSpec.IntValue catalystLvlLimit = BUILDER.defineInRange("catalystLvlLimit", 255, 0, 255);
     public static final ModConfigSpec.IntValue catalystDeffence = BUILDER.defineInRange("catalystDefence", 20, 0, Integer.MAX_VALUE);
-    public static final ModConfigSpec.DoubleValue catSpeed = BUILDER.defineInRange("catSpeed", 1d, 0d, 10d);
-    public static final ModConfigSpec.IntValue catEvadeCap = BUILDER.defineInRange("catEvadeCap", 69, 0, 100);
+    public static final ModConfigSpec.IntValue catDodgeCap = BUILDER.defineInRange("catDodgeCap", 90, 0, 100);
     public static final ModConfigSpec.IntValue chaosDamageCap = BUILDER.defineInRange("chaosDamageCap", Integer.MAX_VALUE, 0, Integer.MAX_VALUE);
     public static final ModConfigSpec.DoubleValue chaosChance = BUILDER.defineInRange("chaosChance", 0.1d, 0d, 1d);
     public static final ModConfigSpec.IntValue crownShield = BUILDER.defineInRange("crownShield", 50, 0, Integer.MAX_VALUE);
@@ -61,7 +60,7 @@ public class ConfigHandler {
     public static final ModConfigSpec.DoubleValue flowerShield = BUILDER.defineInRange("flowerShield", 1d, 0d, (double) Integer.MAX_VALUE);
     public static final ModConfigSpec.DoubleValue killerRes = BUILDER.defineInRange("killerRes", 70d, 0d, (double) Integer.MAX_VALUE);
     public static final ModConfigSpec.IntValue markMaximum = BUILDER.defineInRange("markMaximum", 10, 0, Integer.MAX_VALUE);
-    public static final ModConfigSpec.IntValue markHealDebt = BUILDER.defineInRange("markHealDebt", 2000, 0, Integer.MAX_VALUE);
+    public static final ModConfigSpec.IntValue markStellarHealDebt = BUILDER.defineInRange("markStellarHealDebt", 1000, 0, Integer.MAX_VALUE);
     public static final ModConfigSpec.IntValue maskRotAmount = BUILDER.defineInRange("maskRotAmount", 10, 0, Integer.MAX_VALUE);
     public static final ModConfigSpec.DoubleValue midasChance = BUILDER.defineInRange("midasChance", 0.0001d, 0d, 1d);
     public static final ModConfigSpec.DoubleValue prismChance = BUILDER.defineInRange("prismChance", 1d, 0d, (double) Integer.MAX_VALUE);
@@ -70,9 +69,9 @@ public class ConfigHandler {
     public static final ModConfigSpec.DoubleValue trigonHeal = BUILDER.defineInRange("trigonHeal", 1d, 0d, (double) Integer.MAX_VALUE);
     public static final ModConfigSpec.IntValue donutMaxSaturation = BUILDER.defineInRange("donutMaxSaturation", 400, 0, Integer.MAX_VALUE);
     public static final ModConfigSpec.IntValue donutHealBonus = BUILDER.defineInRange("donutHealBonus", 40, 0, Integer.MAX_VALUE);
-    public static final ModConfigSpec.DoubleValue ballShield = BUILDER.defineInRange("ballShield", 0.1d, 0.01d, 1d);
+    public static final ModConfigSpec.DoubleValue ballShield = BUILDER.defineInRange("ballShieldStrip", 0.08d, 0.01d, 1d);
     public static final ModConfigSpec.DoubleValue ballDebuff = BUILDER.defineInRange("ballDebuff", 75d, 0d, (double) Integer.MAX_VALUE);
-    public static final ModConfigSpec.DoubleValue ballOverShield = BUILDER.defineInRange("ballOverShield", 0.2d, 0.01d, 1d);
+    public static final ModConfigSpec.DoubleValue ballOverShield = BUILDER.defineInRange("ballOverShieldStrip", 0.08d, 0.01d, 1d);
     public static final ModConfigSpec.IntValue chaosCharges = BUILDER.defineInRange("chaosCharges", 20, 1, Integer.MAX_VALUE);
     public static final ModConfigSpec.LongValue devourerCdTime = BUILDER.defineInRange("devourerCdTime", 200L, 1L, Long.MAX_VALUE);
     public static final ModConfigSpec.IntValue markBonus = BUILDER.defineInRange("markBonus", 10, 1, Integer.MAX_VALUE);
@@ -121,6 +120,10 @@ public class ConfigHandler {
     public static final ModConfigSpec.DoubleValue anomalyPlayerTeleportChance = BUILDER.defineInRange("anomalyPlayerTeleportChance", 0.05d, 0d, 1d);
     public static final ModConfigSpec.IntValue clearEntities = BUILDER.defineInRange("clearEntities", 0, 0, Integer.MAX_VALUE);
     public static final ModConfigSpec.ConfigValue<String> clearEntitiesBlacklist = BUILDER.define("clearEntitiesBlacklist", "spectrum,twilightforest");
+    /** Creatures that can have an owner, but can't be tamed by a player: summons, monsters and mounts of other mobs. */
+    public static final ModConfigSpec.ConfigValue<String> tameBlacklist = BUILDER.define("tameBlacklist", "minecraft.camel,minecraft.skeleton_horse,minecraft.zombie_horse,summon,familiar,irons_spellbooks,ars_nouveau.animated,ars_nouveau.lily,ars_nouveau.nook,ars_elemental.flashjack,occultism.foliot,occultism.djinni,occultism.afrit,occultism.marid,occultism.otherworld_bird,occultism.drikwing,occultism.wingnis,twilightforest.loyal_zombie,cobblemon,spectrum.crawfish,iceandfire.dread,alexscaves.atlatitan,alexscaves.luxtructosaurus,alexscaves.grottoceratops,alexscaves.relicheirus,alexsmobs.orca,rats.rat,rats.pirat,rats.ghost_pirat,rats.demon_rat,monsterexpansion.ignathos,monsterexpansion.leivekilth,monsterexpansion.rakoth,monsterexpansion.rhyza,monsterexpansion.skrythe,fossil.friendly_piglin,grimoireofgaia.horse,born_in_chaos,stalwart_dungeons.nether_keeper,rustic_engineer.wooden_cube");
+    /** Effects a player can't get without the Martyr's Habergeon: unused ones and those that only mobs, summons or targets of the player receive. */
+    public static final ModConfigSpec.ConfigValue<String> effectBlacklist = BUILDER.define("effectBlacklist", "minecraft.luck,minecraft.unluck,minecraft.health_boost,xaerominimap,xaeroworldmap,born_in_chaos_v1.minion_summon,born_in_chaos_v1.undead_summonun,born_in_chaos_v1.stunning_strike,born_in_chaos_v1.stimulatingsurge,born_in_chaos_v1.terrifying_presence,born_in_chaos_v1.unity_with_darkness,born_in_chaos_v1.dark_splash,born_in_chaos_v1.fish_breath,born_in_chaos_v1.dogtruce,born_in_chaos_v1.infestationof_flies,relics.confusion,relics.stun,relics.anti_heal,relics.bleeding,irons_spellbooks.sacrificial_mark,irons_spellbooks.antigravity,celestisynth.cursebane,obscure_api.fury,obscure_api.rush,cofh_core.cold_resistance,cofh_core.explosion_resistance,cofh_core.magic_resistance,cofh_core.clarity,cofh_core.love,cofh_core.panacea,cofh_core.true_invisibility,cofh_core.supercharge,cofh_core.wrenched,goety.sense_loss,goety.altruistic,goety.electrified,goety.enchanted,goety.buff,goety.wounded,goety.crippled,mowziesmobs.moons_curse,brutality.despair,brutality.hope,brutality.fortitude,brutality.resilience,brutality.tranquility,brutality.the_void,brutality.redacted,brutality.fried,brutality.arcane_surge,brutality.calcified_pathways,brutality.terramiticulosis,brutality.ruined,brutality.blockchained,brutality.miracle_blight,brutality.fractioned,brutality.light_bound,enigmaticaddons.ichor_curse,enigmaticaddons.ichor_corrosion,enigmaticdice.frost_hit,enigmaticdice.frost_aura,icarus.flightless,attributeslib.detonation,apothic_attributes.detonation,simplyswords.freeze,simplyswords.wildfire,simplyswords.sundered_armor,simplyswords.ion_paralysis,paladins.judgement,archers.hunters_mark,archers.entangling_roots,vinery.luck_effect,vinery.resistance_effect,netherexp.fogsight,netherexp.luck_immunity,netherexp.unluck_immunity,netherexp.brain_damage_immunity,monsterexpansion.lethargy,yungscavebiomes.buffeted,mega_showdown.dynamax");
     public static final ModConfigSpec.ConfigValue<String> catFood = BUILDER.define("catFood", "fish,salmon,tuna,cod,trout,herring,mackerel,sardine,anchovy,haddock,halibut,sole,flounder,swordfish,marlin,perch,pike,carp,catfish,eel,sturgeon,tilapia,seabass,snapper,grouper,dorado,barracuda,mullet,monkfish,turbot,zander,bream,roach,tench,guppy,goldfish,angelfish,tetra,barb,molly,platy,danio,betta,discus,oscar,cichlid,clownfish,surgeonfish,goby,blenny,pufferfish,lionfish,scorpionfish,stingray,shark,skate,lungfish,coelacanth,arapaima,piranha,arowana,burbot,grayling,char,smelt,capelin,pollock,whiting,hake,ling,bluefish,amberjack,wahoo,mahimahi,pompano,drum,croaker,sheepshead,tarpon,bonefish,permit,barramundi,loach,gudgeon,ide,asp,chub,rudd,dace,minnow,stickleback,sculpin,lumpsucker,gar,bowfin,paddlefish,hagfish,lamprey,anchoveta,sprat");
 
 

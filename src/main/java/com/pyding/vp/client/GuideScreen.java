@@ -42,7 +42,7 @@ public class GuideScreen extends Screen {
             "textures/gui/frame.png");
     int page = 1;
     boolean showEverything = false;
-    int maxPages = 11;
+    int maxPages = 12;
     long time = 0;
     ItemStack stack;
     Button back;
@@ -167,8 +167,8 @@ public class GuideScreen extends Screen {
                 int x = marginX + col * (infoWidth + infoPadding) + infoWidth/5;
                 int y = marginY + row * (infoHeight + infoPadding);
                 guiGraphics.blit(FRAME, x, y, 0, 0, infoWidth, infoHeight,infoWidth,infoHeight);
-                if (i == 11) {
-                    renderFrostPage(guiGraphics, x, y, infoWidth, infoHeight, infoPadding);
+                if (i >= 11) {
+                    renderFittedPage(guiGraphics, i, x, y, infoWidth, infoHeight, infoPadding);
                     continue;
                 }
                 Component comp = Component.translatable("vp.info." + i);
@@ -192,8 +192,8 @@ public class GuideScreen extends Screen {
                 back.setY(this.height/3);
             }
 
-            if (page == 11) {
-                renderFrostPage(guiGraphics, x, y, infoWidth, infoHeight, infoPadding);
+            if (page >= 11) {
+                renderFittedPage(guiGraphics, page, x, y, infoWidth, infoHeight, infoPadding);
             } else {
                 Component comp = Component.translatable("vp.info." + page);
                 List<FormattedCharSequence> lines = font.split(comp, infoWidth - 2 * infoPadding);
@@ -272,7 +272,8 @@ public class GuideScreen extends Screen {
     }
 
 
-    private void renderFrostPage(GuiGraphics graphics, int x, int y, int width, int height, int padding) {
+    /** The text of these pages shrinks until it fits above the picture. */
+    private void renderFittedPage(GuiGraphics graphics, int number, int x, int y, int width, int height, int padding) {
         int iconSize = Math.max(1, width * 3 / 16);
         int iconY = y + height - padding - iconSize;
         int textX = x + padding + width / 25;
@@ -280,7 +281,7 @@ public class GuideScreen extends Screen {
         int textWidth = Math.max(1, width - 2 * padding - width / 25);
         int textHeight = Math.max(1, iconY - textY - Math.max(1, height / 64));
         float textScale = Math.min(1.0F, Math.max(0.01F, width / 384.0F));
-        Component content = Component.translatable("vp.info.11");
+        Component content = Component.translatable("vp.info." + number);
         List<FormattedCharSequence> lines = font.split(content, Math.max(1, (int) (textWidth / textScale)));
         float requiredHeight = lines.size() * font.lineHeight * textScale;
         if (requiredHeight > textHeight) {
@@ -294,7 +295,7 @@ public class GuideScreen extends Screen {
             graphics.drawString(font, lines.get(i), 0, i * font.lineHeight, ChatFormatting.GRAY.getColor());
         }
         graphics.pose().popPose();
-        graphics.blit(ShieldOverlay.getTexture(27), x + (width - iconSize) / 2, iconY, 0, 0, iconSize, iconSize, iconSize, iconSize);
+        graphics.blit(ShieldOverlay.getTexture(number == 11 ? 27 : 8), x + (width - iconSize) / 2, iconY, 0, 0, iconSize, iconSize, iconSize, iconSize);
     }
 
     @Override

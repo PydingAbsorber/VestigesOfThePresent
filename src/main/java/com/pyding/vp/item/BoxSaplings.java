@@ -36,7 +36,7 @@ public class BoxSaplings extends Item {
             stack.split(1);
             List<Item> list = new ArrayList<>();
             for (Item stack1 : VPUtil.items) {
-                if (stack1.getDescriptionId().contains("sapling") || stack1.getDescriptionId().contains("seed"))
+                if (stack1 != this && (stack1.getDescriptionId().contains("sapling") || stack1.getDescriptionId().contains("seed")))
                     list.add(stack1);
             }
             if (list.isEmpty())

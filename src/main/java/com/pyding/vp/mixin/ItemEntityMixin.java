@@ -23,6 +23,9 @@ public abstract class ItemEntityMixin {
 
     @Inject(method = "tick",at = @At("HEAD"),cancellable = true, require = 1)
     private void tickMixin(CallbackInfo ci){
+        ItemEntity entity = (ItemEntity)(Object)this;
+        if (!entity.level().isClientSide && VPUtil.restoreBookEnchantments(getItem(), entity.registryAccess(), System.currentTimeMillis(), 0L))
+            entity.setItem(getItem().copy());
         if(!getItem().isEmpty()){
             Item item = getItem().getItem();
             SimpleParticleType type = null;

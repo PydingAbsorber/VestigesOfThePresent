@@ -34,7 +34,7 @@ public class Prism extends Vestige{
                 continue;
             if (entity != null) {
                 entity.getPersistentData().putLong("VPPrismBuff", System.currentTimeMillis() + specialMaxTime(stack));
-                entity.getPersistentData().putInt("VPPrismDamage", new Random().nextInt(VPUtil.playerDamageSources(player,player).size()));
+                entity.getPersistentData().putInt("VPPrismDamage", new Random().nextInt(VPUtil.playerDamageSources(player,player).size())+1);
                 VPUtil.spawnParticles(player, ParticleTypes.SOUL_FIRE_FLAME, entity.getX(), entity.getY(), entity.getZ(), 20, 0, 0.5, 0);
                 found = true;
                 break;
@@ -42,7 +42,7 @@ public class Prism extends Vestige{
         }
         if(isStellar(stack) && !found){
             player.getPersistentData().putLong("VPPrismBuff", System.currentTimeMillis() + specialMaxTime(stack));
-            player.getPersistentData().putString("VPPrismDamage", VPUtil.generateRandomDamageType());
+            player.getPersistentData().putInt("VPPrismDamage", new Random().nextInt(VPUtil.playerDamageSources(player,player).size())+1);
             VPUtil.spawnParticles(player, ParticleTypes.SOUL_FIRE_FLAME, player.getX(), player.getY(), player.getZ(), 20, 0, 0.5, 0);
         }
         super.doSpecial(seconds, player, level, stack);
