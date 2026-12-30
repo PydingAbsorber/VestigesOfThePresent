@@ -105,8 +105,8 @@ public class VestigeScreen extends Screen {
                 buttonSize, buttonSize,
                 button -> ClientConfig.setAndSave(ClientConfig.guiScaleVestige, Math.max(0.1, ClientConfig.guiScaleVestige.get() - 0.1))
         );
-        this.addRenderableWidget(zoomInButton);
-        this.addRenderableWidget(zoomOutButton);
+        this.addRenderableWidget(NiceButton.front(zoomInButton));
+        this.addRenderableWidget(NiceButton.front(zoomOutButton));
         buttonSize = 16;
         question = new NiceButton(
                 0, 0,

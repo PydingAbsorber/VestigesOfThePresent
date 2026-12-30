@@ -68,8 +68,8 @@ public class NightmareScreen extends Screen {
                     player.getCommandSenderWorld().playLocalSound(player.getX(), player.getY(), player.getZ(), SoundRegistry.BOOK_PAGE1.get(), SoundSource.NEUTRAL, 1f, 1, false);
                 }
         );
-        this.addRenderableWidget(nextPage);
-        this.addRenderableWidget(prevPage);
+        this.addRenderableWidget(NiceButton.front(nextPage));
+        this.addRenderableWidget(NiceButton.front(prevPage));
         int right = this.width - padding - buttonSize;
         Button zoomInButton = new NiceButton(
                 right - buttonSize - padding, top,
@@ -87,8 +87,8 @@ public class NightmareScreen extends Screen {
                 buttonSize, buttonSize,
                 button -> ClientConfig.setAndSave(ClientConfig.guiScaleGuide, Math.max(0.1, ClientConfig.guiScaleGuide.get() - 0.1))
         );
-        this.addRenderableWidget(zoomInButton);
-        this.addRenderableWidget(zoomOutButton);
+        this.addRenderableWidget(NiceButton.front(zoomInButton));
+        this.addRenderableWidget(NiceButton.front(zoomOutButton));
     }
 
     @Override
