@@ -69,8 +69,8 @@ public class LeaderboardScreen extends Screen {
                 buttonSize, buttonSize,
                 button -> ClientConfig.setAndSave(ClientConfig.guiScaleLeaderboard, Math.max(0.1, ClientConfig.guiScaleLeaderboard.get() - 0.1))
         );
-        this.addRenderableWidget(zoomInButton);
-        this.addRenderableWidget(zoomOutButton);
+        this.addRenderableWidget(NiceButton.front(zoomInButton));
+        this.addRenderableWidget(NiceButton.front(zoomOutButton));
         buttonSize = 128;
         back = new NiceButton(
                 0, 0,

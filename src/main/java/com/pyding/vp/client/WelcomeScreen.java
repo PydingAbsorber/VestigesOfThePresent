@@ -82,8 +82,8 @@ public class WelcomeScreen extends Screen {
                 buttonSize, buttonSize,
                 button -> ClientConfig.setAndSave(ClientConfig.guiScaleWelcome, Math.max(0.1, ClientConfig.guiScaleWelcome.get() - 0.1))
         );
-        this.addRenderableWidget(zoomInButton);
-        this.addRenderableWidget(zoomOutButton);
+        this.addRenderableWidget(NiceButton.front(zoomInButton));
+        this.addRenderableWidget(NiceButton.front(zoomOutButton));
         buttonSize = 86;
         choseButton0 = new NiceButton(
                 0, 0,
