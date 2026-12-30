@@ -6,7 +6,13 @@ import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.resources.ResourceLocation;
 
 public class NiceButton extends Button {
+    private boolean front;
 
+    /** Drawn over the frame and the pictures of a screen, a small window puts them on the same place. */
+    public static net.minecraft.client.gui.components.Button front(net.minecraft.client.gui.components.Button button) {
+        if (button instanceof NiceButton nice) nice.front = true;
+        return button;
+    }
 
     private final ResourceLocation texture;
     private final int u, v, hoverOffset, textureWidth, textureHeight, regionWidth, regionHeight;
@@ -36,7 +42,10 @@ public class NiceButton extends Button {
     public void renderWidget(net.minecraft.client.gui.GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         int offset = !isActive() ? hoverOffset * 2 : isHoveredOrFocused() ? hoverOffset : 0;
         // A resized button must shrink its picture, not cut it.
+        graphics.pose().pushPose();
+        graphics.pose().translate(0, 0, front ? 60 : 0);
         graphics.blit(texture, getX(), getY(), width, height, u, v + offset, regionWidth, regionHeight, textureWidth, textureHeight);
+        graphics.pose().popPose();
     }
 
     @Override

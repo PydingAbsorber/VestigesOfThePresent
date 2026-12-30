@@ -78,8 +78,8 @@ public class MysteryChestScreen extends Screen {
                 buttonSize, buttonSize,
                 button -> ClientConfig.setAndSave(ClientConfig.guiScaleChest, Math.max(0.1, ClientConfig.guiScaleChest.get() - 0.1))
         );
-        this.addRenderableWidget(zoomInButton);
-        this.addRenderableWidget(zoomOutButton);
+        this.addRenderableWidget(NiceButton.front(zoomInButton));
+        this.addRenderableWidget(NiceButton.front(zoomOutButton));
     }
 
     @Override

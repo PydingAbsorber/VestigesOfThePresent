@@ -105,9 +105,9 @@ public class GuideScreen extends Screen {
                     player.getCommandSenderWorld().playLocalSound(player.getX(), player.getY(), player.getZ(), SoundRegistry.BOOK_PAGE1.get(), SoundSource.NEUTRAL, 1f, 1, false);
                 }
         );
-        this.addRenderableWidget(nextPage);
-        this.addRenderableWidget(prevPage);
-        this.addRenderableWidget(showAll);
+        this.addRenderableWidget(NiceButton.front(nextPage));
+        this.addRenderableWidget(NiceButton.front(prevPage));
+        this.addRenderableWidget(NiceButton.front(showAll));
         time = System.currentTimeMillis();
         int right = this.width - padding - buttonSize;
         Button zoomInButton = new NiceButton(
@@ -126,8 +126,8 @@ public class GuideScreen extends Screen {
                 buttonSize, buttonSize,
                 button -> ClientConfig.setAndSave(ClientConfig.guiScaleGuide, Math.max(0.1, ClientConfig.guiScaleGuide.get() - 0.1))
         );
-        this.addRenderableWidget(zoomInButton);
-        this.addRenderableWidget(zoomOutButton);
+        this.addRenderableWidget(NiceButton.front(zoomInButton));
+        this.addRenderableWidget(NiceButton.front(zoomOutButton));
         buttonSize = 78;
         back = new NiceButton(
                 0, 0,
