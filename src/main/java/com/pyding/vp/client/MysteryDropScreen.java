@@ -77,8 +77,8 @@ public class MysteryDropScreen extends Screen {
         );
         if(Minecraft.getInstance().player.hasPermissions(2))
             this.addRenderableWidget(resetButton);
-        this.addRenderableWidget(zoomInButton);
-        this.addRenderableWidget(zoomOutButton);
+        this.addRenderableWidget(NiceButton.front(zoomInButton));
+        this.addRenderableWidget(NiceButton.front(zoomOutButton));
     }
 
     @Override

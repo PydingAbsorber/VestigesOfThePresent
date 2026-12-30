@@ -2384,6 +2384,9 @@ public class VPUtil {
             for (Holder<Item> holder : BuiltInRegistries.ITEM.getTagOrEmpty(forgeOreTag)) {
                 ores.add(holder.value().getDescriptionId());
             }
+            String debris = net.minecraft.world.level.block.Blocks.ANCIENT_DEBRIS.getDescriptionId();
+            if (!ores.contains(debris))
+                ores.add(debris);
             for (Block block : blocks) {
                 String name = block.getDescriptionId();
                 if (name.contains("_ore") && !ores.contains(name))

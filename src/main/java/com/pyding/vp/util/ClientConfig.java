@@ -19,8 +19,21 @@ public class ClientConfig {
 
     public static <T> void setAndSave(ForgeConfigSpec.ConfigValue<T> value, T setting) {
         if (!SPEC.isLoaded()) return;
-        value.set(setting);
-        value.save();
+        // the file can be busy for a moment, a failed write must not crash the game
+        for (int attempt = 0; attempt < 5; attempt++) {
+            try {
+                value.set(setting);
+                value.save();
+                return;
+            } catch (com.electronwill.nightconfig.core.io.WritingException e) {
+                try {
+                    Thread.sleep(20);
+                } catch (InterruptedException interrupted) {
+                    Thread.currentThread().interrupt();
+                    return;
+                }
+            }
+        }
     }
     
 }

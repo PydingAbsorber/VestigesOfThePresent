@@ -8,6 +8,14 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 
 public class NiceButton extends ImageButton {
+    private boolean front;
+
+    /** Drawn over the frame and the pictures of a screen, a small window puts them on the same place. */
+    public static net.minecraft.client.gui.components.Button front(net.minecraft.client.gui.components.Button button) {
+        if (button instanceof NiceButton nice) nice.front = true;
+        return button;
+    }
+
     private final int regionWidth = width, regionHeight = height;
 
 
@@ -28,7 +36,10 @@ public class NiceButton extends ImageButton {
     public void renderWidget(net.minecraft.client.gui.GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         int offset = !isActive() ? yDiffTex * 2 : isHoveredOrFocused() ? yDiffTex : 0;
         com.mojang.blaze3d.systems.RenderSystem.enableDepthTest();
+        graphics.pose().pushPose();
+        graphics.pose().translate(0, 0, front ? 60 : 0);
         graphics.blit(resourceLocation, getX(), getY(), width, height, xTexStart, yTexStart + offset, regionWidth, regionHeight, textureWidth, textureHeight);
+        graphics.pose().popPose();
     }
 
     @Override
